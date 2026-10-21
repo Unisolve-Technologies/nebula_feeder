@@ -18,3 +18,8 @@ export interface GeoState {
   isActive?: boolean;
   districtCount?: number;
 }
+
+export interface District {
+  id: string;
+  name: string;
+}

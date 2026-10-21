@@ -3,7 +3,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import LanguageTab from "@/components/reference/LanguageTab";
 import StateTab from "@/components/reference/StateTab";
-import { useAdminSession } from "@/hooks/useAdminSession";
+import { useCan } from "@/hooks/useCan";
 import { cn } from "@/utils";
 
 const TABS = [
@@ -14,15 +14,13 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export default function ReferenceData() {
-  const session = useAdminSession();
+  const can = useCan();
   const [params, setParams] = useSearchParams();
   // The active tab lives in the URL so it survives reloads and can be linked.
   const tab: TabId = params.get("tab") === "states" ? "states" : "languages";
 
   // The API enforces this too; the UI just avoids offering a switch that would 403.
-  const canManage =
-    session?.admin.role === "super_admin" ||
-    Boolean(session?.admin.permissions.includes("reference.manage"));
+  const canManage = can("reference.manage");
 
   const selectTab = (id: TabId) =>
     setParams(id === "languages" ? {} : { tab: id }, { replace: true });

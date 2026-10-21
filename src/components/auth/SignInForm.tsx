@@ -1,6 +1,5 @@
 import { describeLoginError, useAdminLogin } from "@/api/adminAuth/mutations";
 import Label from "@/components/form/Label";
-import Checkbox from "@/components/form/input/Checkbox";
 import Input from "@/components/form/input/InputField";
 import Button from "@/components/ui/button/Button";
 import { EyeCloseIcon, EyeIcon } from "@/icons";
@@ -13,7 +12,6 @@ export default function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
 
   const error = login.isError ? describeLoginError(login.error) : null;
 
@@ -21,7 +19,7 @@ export default function SignInForm() {
     e.preventDefault();
     if (login.isPending) return;
     login.mutate(
-      { email, password, remember },
+      { email, password },
       { onSuccess: () => navigate("/", { replace: true }) },
     );
   };
@@ -93,12 +91,6 @@ export default function SignInForm() {
                   )}
                 </button>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Checkbox checked={remember} onChange={setRemember} />
-              <span className="block text-theme-sm font-normal text-gray-700 dark:text-gray-400">
-                Keep me logged in
-              </span>
             </div>
             <Button
               className="w-full"

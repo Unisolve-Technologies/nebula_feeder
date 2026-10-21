@@ -1,5 +1,5 @@
 import { adminApi } from "@/lib/adminApi";
-import type { GeoState, Language } from "./types";
+import type { District, GeoState, Language } from "./types";
 
 export const referenceApi = {
   listLanguages: (signal?: AbortSignal) =>
@@ -11,6 +11,8 @@ export const referenceApi = {
     }),
   listStates: (signal?: AbortSignal) =>
     adminApi<GeoState[]>("/api/v1/admin/geo/states", { signal }),
+  listDistricts: (stateId: string, signal?: AbortSignal) =>
+    adminApi<District[]>(`/api/v1/admin/geo/states/${stateId}/districts`, { signal }),
   setStateActive: (id: string, isActive: boolean) =>
     adminApi<GeoState>(`/api/v1/admin/geo/states/${id}`, {
       method: "PATCH",

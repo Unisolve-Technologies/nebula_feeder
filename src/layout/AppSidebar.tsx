@@ -4,22 +4,22 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import {
   BoxCubeIcon,
-  CalenderIcon,
   ChevronDownIcon,
   GridIcon,
   HorizontaLDots,
   ListIcon,
   PageIcon,
   PieChartIcon,
-  TableIcon,
   UserCircleIcon,
 } from "../icons";
 import { cn } from "../utils";
-import SidebarWidget from "./SidebarWidget";
+import type { Permission } from "@/api/adminAuth/types";
+import { useCan } from "@/hooks/useCan";
 
 type NavItem = {
   name: string;
   key?: string;
+  permission?: Permission;
   icon: React.ReactNode;
   path?: string;
   new?: boolean;
@@ -34,103 +34,53 @@ type NavItem = {
   }[];
 };
 
+// Only real Nebula admin screens. `permission` hides an entry from admins who lack it.
 const navItems: NavItem[] = [
   {
-    icon: <GridIcon fontSize={24} />,
-    name: "Dashboard",
-    key: "dashboard",
-    subItems: [{ name: "Ecommerce", key: "ecommerceHome", path: "/" }],
-  },
-  {
-    icon: <CalenderIcon fontSize={24} />,
-    name: "Calendar",
-    key: "calendar",
-    path: "/calendar",
-  },
-  {
     icon: <UserCircleIcon fontSize={24} />,
-    name: "User Profile",
-    key: "userProfile",
-    path: "/profile",
+    name: "Hosts",
+    path: "/hosts",
+    permission: "hosts.view",
   },
-  {
-    icon: <ListIcon fontSize={24} />,
-    name: "Reference Data",
-    key: "referenceData",
-    path: "/reference",
-  },
-  {
-    icon: <TableIcon fontSize={24} />,
-    name: "Feeders",
-    key: "feeders",
-    subItems: [
-      { name: "List", key: "feedersList", path: "/feeders" },
-      { name: "Data Grid", key: "feedersGrid", path: "/feeders/grid" },
-    ],
-  },
-  {
-    name: "Forms",
-    key: "forms",
-    icon: <ListIcon fontSize={24} />,
-    subItems: [
-      {
-        name: "Form Elements",
-        key: "formElements",
-        path: "/form-elements",
-        pro: false,
-      },
-    ],
-  },
-  {
-    name: "Tables",
-    key: "tables",
-    icon: <TableIcon fontSize={24} />,
-    subItems: [
-      {
-        name: "Basic Tables",
-        key: "basicTables",
-        path: "/basic-tables",
-        pro: false,
-      },
-    ],
-  },
-  {
-    name: "Pages",
-    key: "pages",
-    icon: <PageIcon fontSize={24} />,
-    subItems: [{ name: "Blank Page", key: "blankPage", path: "/blank" }],
-  },
-];
-
-const othersItems: NavItem[] = [
   {
     icon: <PieChartIcon fontSize={24} />,
-    name: "Charts",
-    key: "charts",
-    subItems: [
-      { name: "Line Chart", key: "lineChart", path: "/line-chart" },
-      { name: "Bar Chart", key: "barChart", path: "/bar-chart" },
-    ],
+    name: "Call pricing",
+    path: "/pricing",
+    permission: "pricing.view",
+  },
+  {
+    icon: <ListIcon fontSize={24} />,
+    name: "Reference data",
+    path: "/reference",
+    permission: "reference.view",
+  },
+  {
+    icon: <GridIcon fontSize={24} />,
+    name: "Staff",
+    path: "/staff",
+    permission: "staff.manage",
   },
   {
     icon: <BoxCubeIcon fontSize={24} />,
-    name: "UI Elements",
-    key: "uiElements",
-    subItems: [
-      { name: "Alerts", key: "alerts", path: "/alerts", pro: false },
-      { name: "Avatar", key: "avatar", path: "/avatars", pro: false },
-      { name: "Badge", key: "badge", path: "/badge", pro: false },
-      { name: "Buttons", key: "buttons", path: "/buttons", pro: false },
-      { name: "Images", key: "images", path: "/images", pro: false },
-      { name: "Videos", key: "videos", path: "/videos", pro: false },
-    ],
+    name: "Queues",
+    path: "/queues",
+    permission: "queues.view",
+  },
+  {
+    icon: <PageIcon fontSize={24} />,
+    name: "My account",
+    path: "/account",
   },
 ];
+
+const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, setIsMobileOpen } =
     useSidebar();
   const { t } = useTranslation();
+  const can = useCan();
+  const visibleNav = navItems.filter((n) => !n.permission || can(n.permission));
   const location = useLocation();
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: "main" | "others";
@@ -403,40 +353,20 @@ const AppSidebar: React.FC = () => {
             <div>
               <h2
                 className={`mb-4 flex text-xs leading-5 text-gray-400 uppercase ${
-                  !isExpanded && !isHovered
-                    ? "xl:justify-center"
-                    : "justify-start"
+                  !isExpanded && !isHovered ? "xl:justify-center" : "justify-start"
                 }`}
               >
                 {isExpanded || isHovered || isMobileOpen ? (
-                  t("sidebar.groups.menu")
+                  "Menu"
                 ) : (
                   <HorizontaLDots className="size-6" />
                 )}
               </h2>
-              {renderMenuItems(navItems, "main")}
-            </div>
-
-            <div>
-              <h2
-                className={`mb-4 flex text-xs leading-5 text-gray-400 uppercase ${
-                  !isExpanded && !isHovered
-                    ? "xl:justify-center"
-                    : "justify-start"
-                }`}
-              >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  t("sidebar.groups.others")
-                ) : (
-                  <HorizontaLDots className="size-6" />
-                )}
-              </h2>
-              {renderMenuItems(othersItems, "others")}
+              {renderMenuItems(visibleNav, "main")}
             </div>
           </div>
         </nav>
 
-        {isExpanded || isHovered || isMobileOpen ? <SidebarWidget /> : null}
       </div>
     </aside>
   );

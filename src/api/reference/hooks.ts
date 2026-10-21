@@ -20,6 +20,13 @@ export const useStates = () =>
     queryFn: ({ signal }) => referenceApi.listStates(signal),
   });
 
+export const useDistricts = (stateId: string | undefined) =>
+  useQuery({
+    queryKey: referenceKeys.districts(stateId ?? ""),
+    queryFn: ({ signal }) => referenceApi.listDistricts(stateId!, signal),
+    enabled: Boolean(stateId),
+  });
+
 // Both toggles are the same optimistic flip: patch the cached row, roll back on
 // failure, then refetch just that list so the server stays the source of truth.
 function useActiveToggle<T extends { id: string; isActive?: boolean }>(

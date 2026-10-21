@@ -1,24 +1,31 @@
 import { useMutation } from "@tanstack/react-query";
-import { saveAdminSession } from "@/lib/adminSession";
+import { clearAdminSession, readAdminSession, saveAdminSession } from "@/lib/adminSession";
 import { ApiError } from "@/lib/http";
 import { adminAuthApi } from "./api";
 import type { AdminLoginInput } from "./types";
 
 export const useAdminLogin = () =>
   useMutation({
-    mutationFn: ({ email, password }: AdminLoginInput & { remember: boolean }) =>
+    mutationFn: ({ email, password }: AdminLoginInput) =>
       adminAuthApi.login({ email: email.trim(), password }),
-    onSuccess: (result, { remember }) =>
-      saveAdminSession(
-        {
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
-          expiresAt: Date.now() + result.expiresIn * 1000,
-          admin: result.admin,
-        },
-        remember,
-      ),
+    onSuccess: (result) =>
+      saveAdminSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        expiresAt: Date.now() + result.expiresIn * 1000,
+        admin: result.admin,
+      }),
   });
+
+/** Ends the session locally first (instant), then tells the server on a best-effort basis. */
+export function signOut() {
+  const token = readAdminSession()?.accessToken;
+  clearAdminSession();
+  if (token) void adminAuthApi.logout(token).catch(() => undefined);
+}
+
+export const useChangePassword = () =>
+  useMutation({ mutationFn: adminAuthApi.changePassword });
 
 export interface LoginErrorView {
   /** Form-level message. */

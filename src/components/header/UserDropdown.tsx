@@ -1,6 +1,6 @@
 import { useLanguage } from "@/context/LanguageContext";
 import { useClickOutside } from "@/hooks/useClickOutside";
-import { clearAdminSession } from "@/lib/adminSession";
+import { signOut } from "@/api/adminAuth/mutations";
 import { getLanguage, languages, type Locale } from "@/i18n/languages";
 import { cn } from "@/utils";
 import { useEffect, useRef, useState } from "react";
@@ -254,7 +254,7 @@ export default function UserDropdown() {
         </ul>
         <Link
           to="/signin"
-          onClick={clearAdminSession}
+          onClick={signOut}
           className="group mt-3 flex items-center gap-3 rounded-lg px-3 py-2 text-theme-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
         >
           <svg

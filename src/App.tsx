@@ -4,18 +4,25 @@ import {
   BrowserRouter as Router,
   Routes,
 } from "react-router";
-import { GuestOnly, RequireAdmin } from "./components/auth/AdminRoutes";
+import { GuestOnly, HomeRedirect, RequireAdmin } from "./components/auth/AdminRoutes";
+import RequirePermission from "./components/auth/RequirePermission";
 import { ScrollToTop } from "./components/common/ScrollToTop";
 import AppLayout from "./layout/AppLayout";
 import SignIn from "./pages/AuthPages/SignIn";
 import Calendar from "./pages/Calendar";
 import BarChart from "./pages/Charts/BarChart";
 import LineChart from "./pages/Charts/LineChart";
-import Home from "./pages/Dashboard/Ecommerce";
 import FeederGridPage from "./pages/Feeders/FeederGridPage";
 import FeederList from "./pages/Feeders/FeederList";
 import FormElements from "./pages/Forms/FormElements";
+import HostDetailPage from "./pages/Hosts/HostDetailPage";
+import HostEditPage from "./pages/Hosts/HostEditPage";
+import HostList from "./pages/Hosts/HostList";
+import PricingPage from "./pages/Pricing/PricingPage";
+import AdminProfilePage from "./pages/Profile/AdminProfilePage";
+import QueuesPage from "./pages/Queues/QueuesPage";
 import ReferenceData from "./pages/Reference/ReferenceData";
+import StaffPage from "./pages/Staff/StaffPage";
 import Blank from "./pages/OtherPage/Blank";
 import NotFound from "./pages/OtherPage/NotFound";
 import BasicTables from "./pages/Tables/BasicTables";
@@ -41,7 +48,16 @@ export default function App() {
               </RequireAdmin>
             }
           >
-            <Route index path="/" element={<Home />} />
+            <Route index element={<HomeRedirect />} />
+
+            {/* Nebula admin screens. The server enforces permissions too. */}
+            <Route path="/hosts" element={<RequirePermission permission="hosts.view"><HostList /></RequirePermission>} />
+            <Route path="/hosts/:userId" element={<RequirePermission permission="hosts.view"><HostDetailPage /></RequirePermission>} />
+            <Route path="/hosts/:userId/edit" element={<HostEditPage />} />
+            <Route path="/pricing" element={<RequirePermission permission="pricing.view"><PricingPage /></RequirePermission>} />
+            <Route path="/staff" element={<RequirePermission permission="staff.manage"><StaffPage /></RequirePermission>} />
+            <Route path="/queues" element={<RequirePermission permission="queues.view"><QueuesPage /></RequirePermission>} />
+            <Route path="/account" element={<AdminProfilePage />} />
 
             {/* Others Page */}
             <Route path="/profile" element={<UserProfiles />} />
@@ -49,7 +65,7 @@ export default function App() {
             <Route path="/blank" element={<Blank />} />
 
             {/* Reference data (languages, states) */}
-            <Route path="/reference" element={<ReferenceData />} />
+            <Route path="/reference" element={<RequirePermission permission="reference.view"><ReferenceData /></RequirePermission>} />
 
             {/* Feeders */}
             <Route path="/feeders" element={<FeederList />} />

@@ -1,24 +1,24 @@
-export type AdminRole = "super_admin" | "admin" | "staff";
+import type { Body, Data } from "../types";
 
-export interface AdminProfile {
-  id: string;
-  email: string;
-  name: string | null;
-  role: AdminRole;
-  /** e.g. hosts.view, hosts.review */
-  permissions: string[];
-}
+type LoginPath = "/api/v1/admin/auth/login";
 
-export interface AdminLoginInput {
-  email: string;
-  password: string;
-}
+export type AdminLoginInput = Body<LoginPath, "post">;
+export type AdminLoginResult = Data<LoginPath, "post">;
+export type AdminProfile = AdminLoginResult["admin"];
+export type AdminMe = Data<"/api/v1/admin/auth/me", "get">;
+export type AdminRole = AdminMe["role"];
+export type ChangePasswordInput = Body<"/api/v1/admin/auth/password", "put">;
 
-export interface AdminLoginResult {
-  accessToken: string;
-  /** Opaque, single-use. */
-  refreshToken: string;
-  /** Access token lifetime in seconds. */
-  expiresIn: number;
-  admin: AdminProfile;
-}
+/** Permission names from the API contract. */
+export type Permission =
+  | "staff.manage"
+  | "hosts.view"
+  | "hosts.review"
+  | "hosts.manage"
+  | "hosts.edit"
+  | "hosts.kyc"
+  | "pricing.view"
+  | "pricing.manage"
+  | "queues.view"
+  | "reference.view"
+  | "reference.manage";
