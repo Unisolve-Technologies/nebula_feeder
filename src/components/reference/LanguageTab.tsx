@@ -32,12 +32,15 @@ export default function LanguageTab({ canManage }: { canManage: boolean }) {
         onRetry={() => refetch()}
       >
         <div aria-busy={isFetching}>
-          <ReferenceTable headers={["Language", "Native name", "Code", "Type", "Active"]}>
-            {data?.map((lang) => {
+          <ReferenceTable headers={["No.", "Language", "Native name", "Code", "Type", "Active"]}>
+            {data?.map((lang, index) => {
               const locked = lang.code === DEFAULT_LANGUAGE_CODE;
               const pending = toggle.isPending && toggle.variables?.id === lang.id;
               return (
                 <TableRow key={lang.id}>
+                  <TableCell className={`${cellClass} w-16 tabular-nums text-gray-500 dark:text-gray-400`}>
+                    {index + 1}
+                  </TableCell>
                   <TableCell className={`${cellClass} font-medium`}>{lang.name}</TableCell>
                   <TableCell className={cellClass}>{lang.nativeName ?? "—"}</TableCell>
                   <TableCell className={cellClass}>{lang.code}</TableCell>

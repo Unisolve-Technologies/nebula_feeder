@@ -29,11 +29,14 @@ export default function StateTab({ canManage }: { canManage: boolean }) {
         onRetry={() => refetch()}
       >
         <div aria-busy={isFetching}>
-          <ReferenceTable headers={["Name", "Code", "Type", "Districts", "Active"]}>
-            {data?.map((state) => {
+          <ReferenceTable headers={["No.", "Name", "Code", "Type", "Districts", "Active"]}>
+            {data?.map((state, index) => {
               const pending = toggle.isPending && toggle.variables?.id === state.id;
               return (
                 <TableRow key={state.id}>
+                  <TableCell className={`${cellClass} w-16 tabular-nums text-gray-500 dark:text-gray-400`}>
+                    {index + 1}
+                  </TableCell>
                   <TableCell className={`${cellClass} font-medium`}>{state.name}</TableCell>
                   <TableCell className={cellClass}>{state.code}</TableCell>
                   <TableCell className={cellClass}>
