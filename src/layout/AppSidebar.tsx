@@ -11,7 +11,6 @@ import {
   ListIcon,
   PageIcon,
   PieChartIcon,
-  PlugInIcon,
   TableIcon,
   UserCircleIcon,
 } from "../icons";
@@ -53,6 +52,21 @@ const navItems: NavItem[] = [
     name: "User Profile",
     key: "userProfile",
     path: "/profile",
+  },
+  {
+    icon: <ListIcon fontSize={24} />,
+    name: "Reference Data",
+    key: "referenceData",
+    path: "/reference",
+  },
+  {
+    icon: <TableIcon fontSize={24} />,
+    name: "Feeders",
+    key: "feeders",
+    subItems: [
+      { name: "List", key: "feedersList", path: "/feeders" },
+      { name: "Data Grid", key: "feedersGrid", path: "/feeders/grid" },
+    ],
   },
   {
     name: "Forms",
@@ -109,15 +123,6 @@ const othersItems: NavItem[] = [
       { name: "Buttons", key: "buttons", path: "/buttons", pro: false },
       { name: "Images", key: "images", path: "/images", pro: false },
       { name: "Videos", key: "videos", path: "/videos", pro: false },
-    ],
-  },
-  {
-    icon: <PlugInIcon fontSize={24} />,
-    name: "Authentication",
-    key: "authentication",
-    subItems: [
-      { name: "Sign In", key: "signIn", path: "/signin", pro: false },
-      { name: "Sign Up", key: "signUp", path: "/signup", pro: false },
     ],
   },
 ];

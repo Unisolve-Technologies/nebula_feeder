@@ -120,7 +120,11 @@
       "supportReply": "Ticket Reply",
       "email": "Email",
       "inbox": "Inbox",
-      "inboxDetails": "Details"
+      "inboxDetails": "Details",
+      "feeders": "Feeders",
+      "feedersList": "List",
+      "feedersGrid": "Data Grid",
+      "referenceData": "Reference Data"
     },
     "widget": {
       "title": "#1 Tailwind CSS Dashboard",
@@ -875,6 +879,57 @@
         "completed": "Completed",
         "inProgress": "In Progress"
       }
+    }
+  },
+  "feeders": {
+    "title": "Feeders",
+    "description": "Live feeder status and controls.",
+    "add": "Add feeder",
+    "creating": "Adding…",
+    "namePlaceholder": "Feeder name",
+    "locationPlaceholder": "Location",
+    "searchPlaceholder": "Search feeders",
+    "allStatuses": "All statuses",
+    "status": {
+      "online": "Online",
+      "offline": "Offline",
+      "maintenance": "Maintenance"
+    },
+    "columns": {
+      "name": "Name",
+      "location": "Location",
+      "status": "Status",
+      "level": "Level",
+      "actions": "Actions"
+    },
+    "enable": "Enable",
+    "disable": "Disable",
+    "loadError": "Couldn't load feeders.",
+    "retry": "Try again",
+    "refetchError": "Couldn't refresh. Showing the last loaded data.",
+    "mutationError": "That change failed and was reverted.",
+    "createError": "Couldn't add the feeder.",
+    "empty": "No feeders yet. Add your first one above.",
+    "emptyFiltered": "No feeders match your filters.",
+    "refreshing": "Refreshing…",
+    "stale": "Data may be out of date",
+    "grid": {
+      "title": "Feeder Grid",
+      "description": "Sort, search and page through all feeders.",
+      "columns": "Columns",
+      "updated": "Updated",
+      "selectPage": "Select all rows on this page",
+      "selectRow": "Select {name}",
+      "selected_one": "{count} feeder selected",
+      "selected_other": "{count} feeders selected",
+      "deleteSelected": "Delete selected",
+      "pagination": "Table pagination",
+      "rowCount_one": "{count} feeder",
+      "rowCount_other": "{count} feeders",
+      "rowsPerPage": "Rows per page",
+      "pageOf": "Page {page} of {total}",
+      "previous": "Previous",
+      "next": "Next"
     }
   }
 }

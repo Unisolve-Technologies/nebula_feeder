@@ -4,6 +4,7 @@ import { cn } from "@/utils";
 interface CheckboxProps {
   label?: string;
   checked: boolean;
+  indeterminate?: boolean;
   className?: string;
   id?: string;
   onChange: (checked: boolean) => void;
@@ -13,6 +14,7 @@ interface CheckboxProps {
 const Checkbox: React.FC<CheckboxProps> = ({
   label,
   checked,
+  indeterminate = false,
   id,
   onChange,
   className = "",
@@ -31,12 +33,16 @@ const Checkbox: React.FC<CheckboxProps> = ({
           type="checkbox"
           className={cn(
             "w-5 h-5 appearance-none cursor-pointer dark:border-gray-700 border border-gray-300 checked:border-transparent rounded-md checked:bg-brand-500 disabled:opacity-60",
+            indeterminate && !checked && "border-transparent bg-brand-500",
             className
           )}
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           disabled={disabled}
         />
+        {indeterminate && !checked && (
+          <span className="pointer-events-none absolute inset-x-1.5 top-1/2 h-0.5 -translate-y-1/2 rounded bg-white" />
+        )}
         {checked && (
           <svg
             className="pointer-events-none absolute inset-0 m-auto"

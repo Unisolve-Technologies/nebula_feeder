@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { cn } from "@/utils";
 
@@ -31,6 +31,8 @@ interface TableCellProps {
   children?: ReactNode; // Cell content
   isHeader?: boolean; // If true, renders as <th>, otherwise <td>
   className?: string; // Optional className for styling
+  colSpan?: number;
+  style?: CSSProperties;
 }
 
 // Table Component
@@ -58,9 +60,11 @@ const TableCell: React.FC<TableCellProps> = ({
   children,
   isHeader = false,
   className,
+  colSpan,
+  style,
 }) => {
   const CellTag = isHeader ? "th" : "td";
-  return <CellTag className={cn(className)}>{children}</CellTag>;
+  return <CellTag className={cn(className)} colSpan={colSpan} style={style}>{children}</CellTag>;
 };
 
 export { Table, TableBody, TableCell, TableHeader, TableRow };

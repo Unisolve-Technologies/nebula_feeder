@@ -20,6 +20,16 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    // The backend only allows the http://localhost:5173 origin, so never drift
+    // to another port: fail loudly instead of getting "Origin not allowed".
+    port: 5173,
+    strictPort: true,
+    // Nebula API in dev. Override with VITE_PROXY_TARGET.
+    proxy: {
+      "/api": process.env.VITE_PROXY_TARGET ?? "http://localhost:3000",
+    },
+  },
   build: {
     rolldownOptions: {
       onwarn(warning, warn) {
