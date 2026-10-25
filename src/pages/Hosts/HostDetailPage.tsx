@@ -81,6 +81,11 @@ export default function HostDetailPage() {
           <Link to="/hosts" className="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400">
             ← Back to hosts
           </Link>
+          {host && can("calls.view") && (
+            <Link to={`/calls?hostId=${host.userId}`} className="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400">
+              View calls
+            </Link>
+          )}
           {host && can("hosts.edit") && (
             <Link to={`/hosts/${host.userId}/edit`}>
               <Button size="sm" variant="outline">

@@ -15,9 +15,13 @@ import LineChart from "./pages/Charts/LineChart";
 import FeederGridPage from "./pages/Feeders/FeederGridPage";
 import FeederList from "./pages/Feeders/FeederList";
 import FormElements from "./pages/Forms/FormElements";
+import CallsPage from "./pages/Calls/CallsPage";
 import HostDetailPage from "./pages/Hosts/HostDetailPage";
 import HostEditPage from "./pages/Hosts/HostEditPage";
 import HostList from "./pages/Hosts/HostList";
+import PlanDetailPage from "./pages/Plans/PlanDetailPage";
+import PlanFormPage from "./pages/Plans/PlanFormPage";
+import PlansList from "./pages/Plans/PlansList";
 import PricingPage from "./pages/Pricing/PricingPage";
 import AdminProfilePage from "./pages/Profile/AdminProfilePage";
 import QueuesPage from "./pages/Queues/QueuesPage";
@@ -54,6 +58,11 @@ export default function App() {
             <Route path="/hosts" element={<RequirePermission permission="hosts.view"><HostList /></RequirePermission>} />
             <Route path="/hosts/:userId" element={<RequirePermission permission="hosts.view"><HostDetailPage /></RequirePermission>} />
             <Route path="/hosts/:userId/edit" element={<HostEditPage />} />
+            <Route path="/plans" element={<RequirePermission permission="plans.view"><PlansList /></RequirePermission>} />
+            <Route path="/plans/new" element={<PlanFormPage />} />
+            <Route path="/plans/:id" element={<RequirePermission permission="plans.view"><PlanDetailPage /></RequirePermission>} />
+            <Route path="/plans/:id/edit" element={<PlanFormPage />} />
+            <Route path="/calls" element={<RequirePermission permission="calls.view"><CallsPage /></RequirePermission>} />
             <Route path="/pricing" element={<RequirePermission permission="pricing.view"><PricingPage /></RequirePermission>} />
             <Route path="/staff" element={<RequirePermission permission="staff.manage"><StaffPage /></RequirePermission>} />
             <Route path="/queues" element={<RequirePermission permission="queues.view"><QueuesPage /></RequirePermission>} />

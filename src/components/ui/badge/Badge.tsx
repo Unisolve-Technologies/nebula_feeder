@@ -1,7 +1,7 @@
 type BadgeVariant = "light" | "solid";
 type BadgeSize = "sm" | "md";
 type BadgeColor =
-  "primary" | "success" | "error" | "warning" | "info" | "light" | "dark";
+  "primary" | "success" | "error" | "warning" | "info" | "light" | "dark" | "purple" | "orange";
 
 interface BadgeProps {
   variant?: BadgeVariant; // Light or solid variant
@@ -43,6 +43,10 @@ const Badge: React.FC<BadgeProps> = ({
       info: "bg-blue-light-50 text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500",
       light: "bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-white/80",
       dark: "bg-gray-500 text-white dark:bg-white/5 dark:text-white",
+      purple:
+        "bg-theme-purple-500/10 text-theme-purple-500 dark:bg-theme-purple-500/15 dark:text-theme-purple-500",
+      orange:
+        "bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400",
     },
     solid: {
       primary: "bg-brand-500 text-white dark:text-white",
@@ -52,6 +56,8 @@ const Badge: React.FC<BadgeProps> = ({
       info: "bg-blue-light-500 text-white dark:text-white",
       light: "bg-gray-400 dark:bg-white/5 text-white dark:text-white/80",
       dark: "bg-gray-700 text-white dark:text-white",
+      purple: "bg-theme-purple-500 text-white dark:text-white",
+      orange: "bg-orange-500 text-white dark:text-white",
     },
   };
 

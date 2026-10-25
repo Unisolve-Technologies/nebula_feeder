@@ -19,6 +19,10 @@ export type Permission =
   | "hosts.kyc"
   | "pricing.view"
   | "pricing.manage"
+  | "plans.view"
+  | "plans.manage"
+  | "calls.view"
+  | "calls.manage"
   | "queues.view"
   | "reference.view"
   | "reference.manage";

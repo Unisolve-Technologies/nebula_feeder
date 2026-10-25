@@ -10,6 +10,7 @@ import {
   ListIcon,
   PageIcon,
   PieChartIcon,
+  TableIcon,
   UserCircleIcon,
 } from "../icons";
 import { cn } from "../utils";
@@ -43,10 +44,22 @@ const navItems: NavItem[] = [
     permission: "hosts.view",
   },
   {
+    icon: <PageIcon fontSize={24} />,
+    name: "Calls",
+    path: "/calls",
+    permission: "calls.view",
+  },
+  {
     icon: <PieChartIcon fontSize={24} />,
     name: "Call pricing",
     path: "/pricing",
     permission: "pricing.view",
+  },
+  {
+    icon: <TableIcon fontSize={24} />,
+    name: "Recharge plans",
+    path: "/plans",
+    permission: "plans.view",
   },
   {
     icon: <ListIcon fontSize={24} />,

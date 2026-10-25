@@ -483,7 +483,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Active recharge plans (cached; refreshed when an admin changes plans) */
+        /**
+         * The recharge plans THIS user can buy right now
+         * @description Only plans that are switched on, inside an open offer window that is meant for this user (everybody, or only people who have never recharged), not sold out, and not already used up by this user. Prices are in rupees; what the wallet receives is in coins (1 rupee = 15 coins). `isAds` plans are meant for poster / banner placement. `placesLeft` and `endsAt` are set for limited or timed offers.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -585,7 +588,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description Plan not found or inactive */
+                /** @description Plan not found, switched off, outside its offer window, or not meant for this user */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -594,7 +597,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description IDEMPOTENCY_KEY_REUSED -- the key was used for a different plan */
+                /** @description IDEMPOTENCY_KEY_REUSED (the key was used for a different plan), PLAN_SOLD_OUT (a limited offer has no places left, counting orders still being paid) or PLAN_LIMIT_REACHED (this user already used the offer) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2030,6 +2033,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/calls/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The call I am in right now (for catching up after a reconnect)
+         * @description Returns the caller's ringing or live call, or the call that is ringing a host, or `call: null`. Ask for it whenever the WebSocket (re)connects or the app comes to the foreground, so a ring or a live call missed while the connection was down is not lost. `ringEndsAt` is when a ringing call counts as missed; `endsAt` (caller, live call only) is when it will be ended for lack of balance.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The current call or null */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CurrentCallResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/calls/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Step 1 -- can I call this host right now, and for how long?
+         * @description Read-only: nothing is locked or created, so the app can call it whenever a host is opened. Returns `eligible`, the reason when not (`INSUFFICIENT_BALANCE` means less than one minute at this call's price, `HOST_OFFLINE`, `HOST_BUSY`, `CALLER_BUSY`, `HOST_NOT_AVAILABLE`), the price in coins per minute, the balance in coins and `maxMinutes`: how long the call can run on this balance. The server enforces that limit itself and ends the call when it is reached; the app never has to report it. `POST /user/calls` repeats every check, so this answer is a convenience and not a reservation. Limit: 60 per minute.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckCallRequest"];
+                };
+            };
+            responses: {
+                /** @description The verdict */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallCheckResponse"];
+                    };
+                };
+                /** @description Cannot call yourself */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+                /** @description PRICING_NOT_CONFIGURED */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/calls": {
         parameters: {
             query?: never;
@@ -2257,6 +2365,176 @@ export interface paths {
                 };
                 /** @description INVALID_STATE_TRANSITION or CALLER_LOW_BALANCE */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/calls/{id}/joined": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I have joined the Agora channel (a nudge, not proof)
+         * @description Call this right after the Agora SDK reports a successful join. The server then asks Agora who is in the channel and, if both people are there, starts billing at once. The server never takes the app's word for it, so a call also goes live without this request (a scheduled check finds both people within seconds); this only makes it quicker. Returns the call `status` and whether it is `live`. Limit: 60 per minute.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the call stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallJoinedResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not found (also for someone who is not part of the call) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/calls/{id}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A fresh Agora token for a call that is still going
+         * @description The Agora token lasts until the call's paid-for end (plus a minute). Call this when the Agora SDK says the token is about to expire, and after a `call_extended` push (the caller recharged in the middle, so the call may run longer), then pass the new token to the SDK's `renewToken`. `endsAt` is the current end time once the call is live. Never log or store the token. Limit: 60 per minute.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description New credentials */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RenewTokenResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description CALL_ENDED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/calls/{id}/client-event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an Agora SDK problem (diagnostics)
+         * @description Tell the server what the Agora SDK reported: `join_failed`, `disconnected`, `reconnected`, `token_expired` or `error`, with the SDK's numeric `code`. It is recorded on the call's timeline for support and nothing else: what a call costs never depends on what an app says. The one effect is for `fatal: true` BEFORE the call is live (the person could not get into the channel at all): the call is closed at once, free, with reason `agora_error`, so the other person is not left waiting. Limit: 60 per minute.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClientEventRequest"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClientEventResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2657,6 +2935,440 @@ export interface paths {
                 422: components["responses"]["ValidationFailed"];
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every recharge plan (switched-off ones included), with its rules and sales counters
+         * @description Requires `plans.view`. Deleted plans are not listed. Money is rupees.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plans, in store order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlansResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Create a recharge plan
+         * @description Requires `plans.manage`. `planAmount` is what the user PAYS and `creditAmount` is the rupees' worth of coins the wallet RECEIVES; they are independent (pay 499, get 549; or pay 549, get 499). `isAds` shows the plan as a poster / banner. `claimLimit` caps how many users may buy it in total (null = unlimited). `rules` say when and to whom it is offered; leave them out for "everybody, from now on, no end". Times are Indian time. A plan with no active rule is not sold. Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreatePlanRequest"];
+                };
+            };
+            responses: {
+                /** @description The plan */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlanResponse"];
+                    };
+                };
+                /** @description The image was not uploaded or is not a valid image */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Presigned upload for a plan picture / banner
+         * @description Requires `plans.manage`. `PUT` the raw image to `uploadUrl` with the returned headers within 5 minutes (jpeg/png/webp, max 5 MB), then send the returned `key` as `planImageKey` when saving the plan.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlanImageUploadRequest"];
+                };
+            };
+            responses: {
+                /** @description Presigned upload */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanImageUploadResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One plan with its rules and counters
+         * @description Requires `plans.view`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlanResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete a plan (soft delete)
+         * @description Requires `plans.manage`. The plan disappears from every list and cannot be bought. Nothing is removed from the database: past orders and the list of who claimed it stay. Audited.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeletedResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Edit a plan, or switch it on or off (`isActive`)
+         * @description Requires `plans.manage`. Send only what changes. Orders already placed keep the amounts they were created with. `claimLimit` cannot be set below the places already taken, paid or waiting for payment (`CLAIM_LIMIT_BELOW_USED`). `planImageKey: null` removes the picture. Audited.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePlanRequest"];
+                };
+            };
+            responses: {
+                /** @description The plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlanResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description CLAIM_LIMIT_BELOW_USED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a visibility rule (when and to whom the plan is offered)
+         * @description Requires `plans.manage`. A plan is on sale while ANY of its active rules matches. `audience` is `all` or `new_users` (people who have never completed a recharge). `startsAt` / `endsAt` are Indian time; leave `endsAt` null for an offer with no end. `perUserLimit` is how many times one user may buy it (1 = one-time offer; null = unlimited). Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreatePlanRuleRequest"];
+                };
+            };
+            responses: {
+                /** @description The plan, with the new rule */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlanResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{id}/rules/{ruleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a rule, or switch it off (isActive false)
+         * @description Requires `plans.manage`. Rules are never deleted, only switched off. Send `endsAt: null` to remove the end date (unlimited time). The end must stay after the start (`INVALID_WINDOW`). Audited.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    ruleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePlanRuleRequest"];
+                };
+            };
+            responses: {
+                /** @description The plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlanResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{id}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which users paid for this plan
+         * @description Requires `plans.view`. Newest first, cursor pagination. One row per paid order, with the user's id, customer code, name and phone. For a limited offer this is "who got one of the N places".
+         */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of claims */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanClaimsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3242,6 +3954,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Call history, newest first
+         * @description Requires `calls.view`. One row per call: when it was requested, from-user (the caller) and to-user (the host), start and end time, duration, what the caller paid, what the host earned, the platform's profit, and how the call ended (`endReason` code, a readable `endReasonLabel`, who caused it, and `networkIssue`). Money is rupees; times are Indian time (`+05:30`). Calls that never went live (missed, rejected, cancelled...) are included, with no start time and no money. `from` / `to` take a date (`2026-11-05`, the whole day) or a date and time (`2026-11-05T18:30`), both Indian time. `q` matches a customer code, phone number or host nick name. Cursor pagination.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-05 */
+                    to?: string;
+                    status?: "initiated" | "ringing" | "accepted" | "ongoing" | "ended" | "rejected" | "missed" | "cancelled" | "failed";
+                    /** @example low_balance */
+                    endReason?: string;
+                    callType?: "audio" | "video";
+                    callerId?: string;
+                    hostId?: string;
+                    q?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of calls */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminCallsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/calls/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Totals for the calls a filter matches
+         * @description Requires `calls.view`. Takes the same filters as the list (without paging) and adds up everything they match: number of calls, answered calls, talk minutes, what users paid, what hosts earned and the platform's profit (rupees). Use it for "how much did we make between these dates".
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-05 */
+                    to?: string;
+                    status?: string;
+                    endReason?: string;
+                    callType?: "audio" | "video";
+                    callerId?: string;
+                    hostId?: string;
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Totals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminCallSummaryResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/calls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One call in full, with its timeline
+         * @description Requires `calls.view`. Everything in the list row plus the Agora channel, accept time, Agora's join and leave times with the raw leave reason codes, the longest the call could run on the caller's balance, and a `timeline` of what happened: app reports, Agora notifications, presence checks, kicks and any Agora errors. This is where to look when a call ended in a way nobody expected.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The call */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminCallDetailResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/calls/{id}/force-end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a call that is still going
+         * @description Requires `calls.manage`. A live call is settled as if somebody had pressed End: the caller is charged for the time so far, the host is credited, and both people are removed from the Agora channel. A call that has not started yet (ringing, or accepted but not joined) is closed free of charge. The end reason is `admin_ended` and the audit row is written in the same transaction. Both people are notified.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ForceEndRequest"];
+                };
+            };
+            responses: {
+                /** @description The call, now ended */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminCallDetailResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description CALL_ALREADY_OVER */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -3799,13 +4737,169 @@ export interface components {
             data: {
                 /** Format: uuid */
                 id: string;
-                /** @description Rupees */
-                price: number;
-                coins: number;
-                bonus: number;
-                /** @description coins + bonus: what the wallet is credited */
-                totalCoins: number;
+                name: string;
+                /**
+                 * Format: uri
+                 * @description Picture / banner
+                 */
+                imageUrl: string | null;
+                /** @description Rupees the user pays */
+                planAmount: number;
+                /** @description Coins the wallet receives */
+                creditCoins: number;
+                /** @description Coins given on top of what was paid (0 if none): for a "+N extra" label */
+                bonusCoins: number;
+                isPopular: boolean;
+                /** @description Ribbon text */
+                popularText: string | null;
+                /** @description Show this plan as a poster / banner */
+                isAds: boolean;
+                /** @description Places left on a limited offer; null = unlimited */
+                placesLeft: number | null;
+                /**
+                 * Format: date-time
+                 * @description When the offer closes, Indian time; null = never
+                 */
+                endsAt: string | null;
             }[];
+            error: null;
+        };
+        AdminPlansResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** Format: uri */
+                imageUrl: string | null;
+                /** @description Rupees the user pays */
+                planAmount: number;
+                /** @description Rupees' worth of coins the wallet receives */
+                creditAmount: number;
+                isPopular: boolean;
+                popularText: string | null;
+                isAds: boolean;
+                /** @description How many users may buy it in total; null = unlimited */
+                claimLimit: number | null;
+                /** @description Users who have paid for it */
+                claimedCount: number;
+                /** @description Orders waiting for payment that hold a place */
+                reservedCount: number;
+                placesLeft: number | null;
+                isActive: boolean;
+                sortOrder: number;
+                rules: {
+                    /** Format: uuid */
+                    id: string;
+                    /**
+                     * @description new_users = people who have never completed a recharge
+                     * @enum {unknown}
+                     */
+                    audience: "all" | "new_users";
+                    /** @description Indian time, e.g. 2026-11-01T18:00:00+05:30; null = already open */
+                    startsAt: string | null;
+                    /** @description Indian time; null = never closes */
+                    endsAt: string | null;
+                    /** @description How many times one user may buy it; null = unlimited */
+                    perUserLimit: number | null;
+                    isActive: boolean;
+                }[];
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
+            error: null;
+        };
+        AdminPlanResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** Format: uri */
+                imageUrl: string | null;
+                /** @description Rupees the user pays */
+                planAmount: number;
+                /** @description Rupees' worth of coins the wallet receives */
+                creditAmount: number;
+                isPopular: boolean;
+                popularText: string | null;
+                isAds: boolean;
+                /** @description How many users may buy it in total; null = unlimited */
+                claimLimit: number | null;
+                /** @description Users who have paid for it */
+                claimedCount: number;
+                /** @description Orders waiting for payment that hold a place */
+                reservedCount: number;
+                placesLeft: number | null;
+                isActive: boolean;
+                sortOrder: number;
+                rules: {
+                    /** Format: uuid */
+                    id: string;
+                    /**
+                     * @description new_users = people who have never completed a recharge
+                     * @enum {unknown}
+                     */
+                    audience: "all" | "new_users";
+                    /** @description Indian time, e.g. 2026-11-01T18:00:00+05:30; null = already open */
+                    startsAt: string | null;
+                    /** @description Indian time; null = never closes */
+                    endsAt: string | null;
+                    /** @description How many times one user may buy it; null = unlimited */
+                    perUserLimit: number | null;
+                    isActive: boolean;
+                }[];
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+            };
+            error: null;
+        };
+        PlanClaimsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    claimId: string;
+                    /** Format: uuid */
+                    userId: string;
+                    customerCode: string;
+                    userName: string | null;
+                    phone: string;
+                    /** Format: uuid */
+                    orderId: string;
+                    /** @description Rupees the user paid */
+                    amountPaid: number;
+                    /** @description Rupees' worth of coins the wallet received */
+                    creditAmount: number;
+                    /** Format: date-time */
+                    claimedAt: string;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        PlanImageUploadResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @description Send as planImageKey when saving the plan */
+                key: string;
+                /** Format: uri */
+                uploadUrl: string;
+                /** @description Send these headers with the PUT */
+                headers: {
+                    [key: string]: string;
+                };
+                expiresInSec: number;
+            };
             error: null;
         };
         OrderResponse: {
@@ -3816,10 +4910,10 @@ export interface components {
                 id: string;
                 /** Format: uuid */
                 planId: string;
-                /** @description Rupees charged */
+                /** @description Rupees the user pays */
                 amount: number;
-                /** @description Coins credited on payment (plan coins + bonus) */
-                coins: number;
+                /** @description Coins the wallet receives when the payment succeeds */
+                creditCoins: number;
                 /** @enum {unknown} */
                 status: "created" | "pending" | "paid" | "failed" | "expired";
                 provider: string;
@@ -3841,10 +4935,10 @@ export interface components {
                     id: string;
                     /** Format: uuid */
                     planId: string;
-                    /** @description Rupees charged */
+                    /** @description Rupees the user pays */
                     amount: number;
-                    /** @description Coins credited on payment (plan coins + bonus) */
-                    coins: number;
+                    /** @description Coins the wallet receives when the payment succeeds */
+                    creditCoins: number;
                     /** @enum {unknown} */
                     status: "created" | "pending" | "paid" | "failed" | "expired";
                     provider: string;
@@ -4474,6 +5568,309 @@ export interface components {
                     /** Format: date-time */
                     expiresAt: string;
                 };
+                /** @description The longest this call can run on the caller's balance; it grows if they recharge during the call */
+                maxMinutes: number;
+            };
+            error: null;
+        };
+        AdminCallsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @description When the call was requested, Indian time (+05:30) */
+                    requestedAt: string;
+                    /** @enum {unknown} */
+                    callType: "audio" | "video";
+                    /** @enum {unknown} */
+                    pricingPeriod: "day" | "night";
+                    /** @enum {unknown} */
+                    status: "initiated" | "ringing" | "accepted" | "ongoing" | "ended" | "rejected" | "missed" | "cancelled" | "failed";
+                    /** @description From user */
+                    caller: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @description The account's own name */
+                        name: string | null;
+                        customerCode: string;
+                        phone: string;
+                    };
+                    /** @description To user */
+                    host: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @description The account's own name */
+                        name: string | null;
+                        customerCode: string;
+                        phone: string;
+                        nickName: string | null;
+                    };
+                    /** @description When billing started (both people in the channel); null if it never went live */
+                    startedAt: string | null;
+                    endedAt: string | null;
+                    /** @description Billed seconds */
+                    durationSeconds: number | null;
+                    billedMinutes: number | null;
+                    /** @description Rupees per minute the caller pays */
+                    ratePerMin: number;
+                    /** @description Rupees per minute of that the host earns */
+                    hostRatePerMin: number;
+                    /** @description Rupees taken from the caller's wallet */
+                    userPaid: number | null;
+                    /** @description Rupees credited to the host */
+                    hostEarned: number | null;
+                    /** @description Rupees kept by the platform */
+                    adminProfit: number | null;
+                    /** @description e.g. caller_ended, host_ended, low_balance, participant_left, admin_ended, no_join, ring_timeout, agora_error */
+                    endReason: string | null;
+                    /** @description The reason in words, e.g. "Caller lost the connection (network issue)" */
+                    endReasonLabel: string | null;
+                    /** @enum {unknown} */
+                    endedBy: "caller" | "host" | "system" | "admin" | null;
+                    /** @description Ended because a connection dropped rather than because somebody decided */
+                    networkIssue: boolean;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        AdminCallDetailResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @description When the call was requested, Indian time (+05:30) */
+                requestedAt: string;
+                /** @enum {unknown} */
+                callType: "audio" | "video";
+                /** @enum {unknown} */
+                pricingPeriod: "day" | "night";
+                /** @enum {unknown} */
+                status: "initiated" | "ringing" | "accepted" | "ongoing" | "ended" | "rejected" | "missed" | "cancelled" | "failed";
+                /** @description From user */
+                caller: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @description The account's own name */
+                    name: string | null;
+                    customerCode: string;
+                    phone: string;
+                };
+                /** @description To user */
+                host: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @description The account's own name */
+                    name: string | null;
+                    customerCode: string;
+                    phone: string;
+                    nickName: string | null;
+                };
+                /** @description When billing started (both people in the channel); null if it never went live */
+                startedAt: string | null;
+                endedAt: string | null;
+                /** @description Billed seconds */
+                durationSeconds: number | null;
+                billedMinutes: number | null;
+                /** @description Rupees per minute the caller pays */
+                ratePerMin: number;
+                /** @description Rupees per minute of that the host earns */
+                hostRatePerMin: number;
+                /** @description Rupees taken from the caller's wallet */
+                userPaid: number | null;
+                /** @description Rupees credited to the host */
+                hostEarned: number | null;
+                /** @description Rupees kept by the platform */
+                adminProfit: number | null;
+                /** @description e.g. caller_ended, host_ended, low_balance, participant_left, admin_ended, no_join, ring_timeout, agora_error */
+                endReason: string | null;
+                /** @description The reason in words, e.g. "Caller lost the connection (network issue)" */
+                endReasonLabel: string | null;
+                /** @enum {unknown} */
+                endedBy: "caller" | "host" | "system" | "admin" | null;
+                /** @description Ended because a connection dropped rather than because somebody decided */
+                networkIssue: boolean;
+                channel: string;
+                acceptedAt: string | null;
+                /** @description From Agora's notification */
+                callerJoinedAt: string | null;
+                hostJoinedAt: string | null;
+                callerLeftAt: string | null;
+                hostLeftAt: string | null;
+                /** @description Why Agora says the caller left (1 normal, 2 connection timeout, 3 removed) */
+                callerLeaveCode: number | null;
+                hostLeaveCode: number | null;
+                /** @description The longest the call could run on the caller's balance */
+                maxBillableSeconds: number | null;
+                /** Format: uuid */
+                endedByAdminId: string | null;
+                timeline: {
+                    at: string;
+                    /** @enum {unknown} */
+                    source: "api" | "app" | "agora" | "agora_rest";
+                    /** @description e.g. agora.join, agora.leave, app.joined, call.live, deadline.extended, agora.kick, error.presence */
+                    type: string;
+                    /** @description Whatever was recorded with the event */
+                    payload: unknown;
+                }[];
+            };
+            error: null;
+        };
+        AdminCallSummaryResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                totalCalls: number;
+                /** @description Calls that were talked on */
+                answeredCalls: number;
+                talkMinutes: number;
+                /** @description Rupees */
+                userPaid: number;
+                /** @description Rupees */
+                hostEarned: number;
+                /** @description Rupees */
+                adminProfit: number;
+            };
+            error: null;
+        };
+        CurrentCallResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                call: {
+                    /** Format: uuid */
+                    id?: string;
+                    /** @enum {unknown} */
+                    status?: "initiated" | "ringing" | "accepted" | "ongoing" | "ended" | "rejected" | "missed" | "cancelled" | "failed";
+                    /**
+                     * @description Which side the viewer is on
+                     * @enum {unknown}
+                     */
+                    role?: "caller" | "host";
+                    counterpart?: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string | null;
+                        /** Format: uri */
+                        avatarUrl: string | null;
+                    };
+                    /** @enum {unknown} */
+                    callType?: "audio" | "video";
+                    /**
+                     * @description The price list the call started under (Indian time)
+                     * @enum {unknown}
+                     */
+                    pricingPeriod?: "day" | "night";
+                    /**
+                     * @description Unit of the amounts below: coins for the caller, rupees for the host
+                     * @enum {unknown}
+                     */
+                    currency?: "coins" | "inr";
+                    /** @description Caller: cost per minute. Host: earnings per minute */
+                    ratePerMin?: number;
+                    /**
+                     * Format: date-time
+                     * @description When BOTH people were in the channel (from Agora)
+                     */
+                    startedAt?: string | null;
+                    /** Format: date-time */
+                    endedAt?: string | null;
+                    /** @description e.g. caller_ended, host_ended, low_balance, participant_left, ring_timeout */
+                    endReason?: string | null;
+                    billedSeconds?: number | null;
+                    billedMinutes?: number | null;
+                    /** @description Caller only: coins debited */
+                    chargedAmount?: number | null;
+                    /** @description Host only: rupees earned */
+                    earnedAmount?: number | null;
+                    /** Format: date-time */
+                    createdAt?: string;
+                } | null;
+                /**
+                 * Format: date-time
+                 * @description Caller, live call: when it ends for lack of balance
+                 */
+                endsAt: string | null;
+                /**
+                 * Format: date-time
+                 * @description Ringing call: when it counts as missed
+                 */
+                ringEndsAt: string | null;
+            };
+            error: null;
+        };
+        CallCheckResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                eligible: boolean;
+                /**
+                 * @description Why not, when eligible is false
+                 * @enum {unknown}
+                 */
+                reason: "HOST_NOT_AVAILABLE" | "HOST_OFFLINE" | "HOST_BUSY" | "CALLER_BUSY" | "INSUFFICIENT_BALANCE" | null;
+                /** @enum {unknown} */
+                callType: "audio" | "video";
+                /**
+                 * @description Which price list a call started now would use (Indian time)
+                 * @enum {unknown}
+                 */
+                period: "day" | "night";
+                /** @description Coins per minute */
+                ratePerMin: number;
+                /** @description The caller's balance in coins */
+                balance: number;
+                /** @description Whole minutes the balance pays for */
+                maxMinutes: number;
+                maxSeconds: number;
+            };
+            error: null;
+        };
+        CallJoinedResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @enum {unknown} */
+                status: "initiated" | "ringing" | "accepted" | "ongoing" | "ended" | "rejected" | "missed" | "cancelled" | "failed";
+                /** @description True once billing has started */
+                live: boolean;
+            };
+            error: null;
+        };
+        RenewTokenResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                rtc: {
+                    appId: string;
+                    channel: string;
+                    /** @description Join the channel with exactly this uid */
+                    uid: number;
+                    /** @description Agora RTC token. A credential: do not log or store it. */
+                    token: string;
+                    /** Format: date-time */
+                    expiresAt: string;
+                };
+                /**
+                 * Format: date-time
+                 * @description When the call will be ended for lack of balance; null before it is live
+                 */
+                endsAt: string | null;
+            };
+            error: null;
+        };
+        ClientEventResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @constant */
+                recorded: true;
+                /** @enum {unknown} */
+                status: "initiated" | "ringing" | "accepted" | "ongoing" | "ended" | "rejected" | "missed" | "cancelled" | "failed";
             };
             error: null;
         };
@@ -4696,6 +6093,20 @@ export interface components {
             /** @enum {string} */
             callType: "audio" | "video";
         };
+        CheckCallRequest: {
+            /** Format: uuid */
+            hostId: string;
+            /** @enum {string} */
+            callType: "audio" | "video";
+        };
+        ClientEventRequest: {
+            /** @enum {string} */
+            kind: "join_failed" | "disconnected" | "reconnected" | "token_expired" | "error";
+            code?: number;
+            message?: string;
+            /** @default false */
+            fatal?: boolean;
+        };
         SetActiveRequest: {
             isActive: boolean;
         };
@@ -4838,6 +6249,79 @@ export interface components {
                 end: string;
             };
             note?: string;
+        };
+        ForceEndRequest: {
+            reason?: string;
+        };
+        CreatePlanRequest: {
+            name: string;
+            /** @default null */
+            planImageKey?: string | null;
+            planAmount: number;
+            creditAmount: number;
+            /** @default false */
+            isPopular?: boolean;
+            /** @default null */
+            popularText?: string | null;
+            /** @default false */
+            isAds?: boolean;
+            /** @default null */
+            claimLimit?: number | null;
+            /** @default true */
+            isActive?: boolean;
+            /** @default 0 */
+            sortOrder?: number;
+            rules?: {
+                /**
+                 * @default all
+                 * @enum {string}
+                 */
+                audience?: "all" | "new_users";
+                startsAt?: string | null;
+                endsAt?: string | null;
+                /** @default null */
+                perUserLimit?: number | null;
+                /** @default true */
+                isActive?: boolean;
+            }[];
+        };
+        UpdatePlanRequest: {
+            name?: string;
+            planImageKey?: string | null;
+            planAmount?: number;
+            creditAmount?: number;
+            isPopular?: boolean;
+            popularText?: string | null;
+            isAds?: boolean;
+            claimLimit?: number | null;
+            isActive?: boolean;
+            sortOrder?: number;
+        };
+        CreatePlanRuleRequest: {
+            /**
+             * @default all
+             * @enum {string}
+             */
+            audience?: "all" | "new_users";
+            startsAt?: string | null;
+            endsAt?: string | null;
+            /** @default null */
+            perUserLimit?: number | null;
+            /** @default true */
+            isActive?: boolean;
+        };
+        UpdatePlanRuleRequest: {
+            /** @enum {string} */
+            audience?: "all" | "new_users";
+            startsAt?: string | null;
+            endsAt?: string | null;
+            perUserLimit?: number | null;
+            isActive?: boolean;
+        };
+        PlanImageUploadRequest: {
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "image/webp";
+            size: number;
         };
     };
     responses: {

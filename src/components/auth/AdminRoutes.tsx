@@ -23,7 +23,9 @@ export function GuestOnly({ children }: { children: ReactNode }) {
 // First screen an admin can open, in menu order.
 const LANDING: { path: string; permission?: Permission }[] = [
   { path: "/hosts", permission: "hosts.view" },
+  { path: "/calls", permission: "calls.view" },
   { path: "/pricing", permission: "pricing.view" },
+  { path: "/plans", permission: "plans.view" },
   { path: "/reference", permission: "reference.view" },
   { path: "/staff", permission: "staff.manage" },
   { path: "/queues", permission: "queues.view" },
