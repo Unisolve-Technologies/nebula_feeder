@@ -24,6 +24,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
 const LANDING: { path: string; permission?: Permission }[] = [
   { path: "/hosts", permission: "hosts.view" },
   { path: "/calls", permission: "calls.view" },
+  { path: "/payouts", permission: "payouts.view" },
   { path: "/pricing", permission: "pricing.view" },
   { path: "/plans", permission: "plans.view" },
   { path: "/reference", permission: "reference.view" },

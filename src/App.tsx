@@ -6,6 +6,7 @@ import {
 } from "react-router";
 import { GuestOnly, HomeRedirect, RequireAdmin } from "./components/auth/AdminRoutes";
 import RequirePermission from "./components/auth/RequirePermission";
+import Toaster from "./components/common/Toaster";
 import { ScrollToTop } from "./components/common/ScrollToTop";
 import AppLayout from "./layout/AppLayout";
 import SignIn from "./pages/AuthPages/SignIn";
@@ -15,6 +16,11 @@ import LineChart from "./pages/Charts/LineChart";
 import FeederGridPage from "./pages/Feeders/FeederGridPage";
 import FeederList from "./pages/Feeders/FeederList";
 import FormElements from "./pages/Forms/FormElements";
+import HostPayoutPage from "./pages/Payouts/HostPayoutPage";
+import PayoutDetailPage from "./pages/Payouts/PayoutDetailPage";
+import PayoutHistoryPage from "./pages/Payouts/PayoutHistoryPage";
+import PayoutOverviewPage from "./pages/Payouts/PayoutOverviewPage";
+import PerformancePage from "./pages/Payouts/PerformancePage";
 import CallsPage from "./pages/Calls/CallsPage";
 import HostDetailPage from "./pages/Hosts/HostDetailPage";
 import HostEditPage from "./pages/Hosts/HostEditPage";
@@ -43,6 +49,7 @@ export default function App() {
     <>
       <Router>
         <ScrollToTop />
+        <Toaster />
         <Routes>
           {/* Dashboard Layout */}
           <Route
@@ -62,6 +69,11 @@ export default function App() {
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:id" element={<RequirePermission permission="plans.view"><PlanDetailPage /></RequirePermission>} />
             <Route path="/plans/:id/edit" element={<PlanFormPage />} />
+            <Route path="/payouts" element={<RequirePermission permission="payouts.view"><PayoutOverviewPage /></RequirePermission>} />
+            <Route path="/payouts/performance" element={<RequirePermission permission="payouts.view"><PerformancePage /></RequirePermission>} />
+            <Route path="/payouts/history" element={<RequirePermission permission="payouts.view"><PayoutHistoryPage /></RequirePermission>} />
+            <Route path="/payouts/:payoutId" element={<RequirePermission permission="payouts.view"><PayoutDetailPage /></RequirePermission>} />
+            <Route path="/payouts/hosts/:hostId"element={<RequirePermission permission="payouts.view"><HostPayoutPage /></RequirePermission>} />
             <Route path="/calls" element={<RequirePermission permission="calls.view"><CallsPage /></RequirePermission>} />
             <Route path="/pricing" element={<RequirePermission permission="pricing.view"><PricingPage /></RequirePermission>} />
             <Route path="/staff" element={<RequirePermission permission="staff.manage"><StaffPage /></RequirePermission>} />

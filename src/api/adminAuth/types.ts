@@ -23,6 +23,8 @@ export type Permission =
   | "plans.manage"
   | "calls.view"
   | "calls.manage"
+  | "payouts.view"
+  | "payouts.manage"
   | "queues.view"
   | "reference.view"
   | "reference.manage";

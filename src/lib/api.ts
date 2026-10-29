@@ -14,6 +14,8 @@ interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  /** Extra request headers, e.g. Idempotency-Key. */
+  headers?: Record<string, string>;
   /** Bearer access token for authenticated endpoints. */
   token?: string | null;
 }
@@ -21,7 +23,7 @@ interface RequestOptions {
 /** Calls the Nebula API, unwraps `{ success, data, error }`, throws ApiError on failure. */
 export async function api<T>(
   path: string,
-  { method = "GET", body, signal, token }: RequestOptions = {},
+  { method = "GET", body, signal, token, headers }: RequestOptions = {},
 ): Promise<T> {
   let res: Response;
   try {
@@ -29,6 +31,7 @@ export async function api<T>(
       method,
       signal,
       headers: {
+        ...headers,
         ...(body !== undefined && { "Content-Type": "application/json" }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },

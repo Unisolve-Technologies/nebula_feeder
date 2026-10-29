@@ -9,6 +9,8 @@ interface QueryStatusProps {
   isEmpty: boolean;
   emptyMessage: string;
   onRetry: () => void;
+  /** Shown instead of the default text when the server answers 403. */
+  forbiddenMessage?: string;
   children: ReactNode;
 }
 
@@ -20,6 +22,7 @@ export default function QueryStatus({
   isEmpty,
   emptyMessage,
   onRetry,
+  forbiddenMessage = "You do not have permission to view this.",
   children,
 }: QueryStatusProps) {
   if (isPending) {
@@ -37,7 +40,7 @@ export default function QueryStatus({
       <div className="space-y-3 py-10 text-center">
         <p className="text-error-600 dark:text-error-500">
           {forbidden
-            ? "You do not have permission to view this."
+            ? forbiddenMessage
             : "Couldn't load the list."}
         </p>
         {!forbidden && (

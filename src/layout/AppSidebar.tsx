@@ -56,6 +56,16 @@ const navItems: NavItem[] = [
     permission: "pricing.view",
   },
   {
+    icon: <PieChartIcon fontSize={24} />,
+    name: "Payouts",
+    permission: "payouts.view",
+    subItems: [
+      { name: "Weekly payout", path: "/payouts" },
+      { name: "Host performance", path: "/payouts/performance" },
+      { name: "Payout history", path: "/payouts/history" },
+    ],
+  },
+  {
     icon: <TableIcon fontSize={24} />,
     name: "Recharge plans",
     path: "/plans",
@@ -122,7 +132,7 @@ const AppSidebar: React.FC = () => {
     let submenuMatched = false;
 
     ["main", "others"].forEach((menuType) => {
-      const items = menuType === "main" ? navItems : othersItems;
+      const items = menuType === "main" ? visibleNav : othersItems;
 
       items.forEach((nav, index) => {
         if (nav.subItems) {
@@ -142,6 +152,8 @@ const AppSidebar: React.FC = () => {
     if (!submenuMatched) {
       setOpenSubmenu(null);
     }
+    // visibleNav is rebuilt every render; this must only re-run when the route changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location, isActive]);
 
   useEffect(() => {
