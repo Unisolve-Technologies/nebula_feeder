@@ -66,6 +66,17 @@ const navItems: NavItem[] = [
     ],
   },
   {
+    icon: <PieChartIcon fontSize={24} />,
+    name: "Revenue",
+    permission: "revenue.view",
+    subItems: [
+      { name: "Overview", path: "/revenue" },
+      { name: "Trends", path: "/revenue/trends" },
+      { name: "Plans and hosts", path: "/revenue/plans-hosts" },
+      { name: "Bonuses given", path: "/revenue/bonuses" },
+    ],
+  },
+  {
     icon: <TableIcon fontSize={24} />,
     name: "Recharge plans",
     path: "/plans",

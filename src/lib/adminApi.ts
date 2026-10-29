@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, apiDownload } from "./api";
 import {
   clearAdminSession,
   readAdminSession,
@@ -66,6 +66,29 @@ export async function adminApi<T>(path: string, options: Options = {}): Promise<
         if (retryError instanceof ApiError && retryError.status === 401) {
           clearAdminSession();
         }
+        throw retryError;
+      }
+    }
+    throw error;
+  }
+}
+
+/** Authenticated file download with the same token refresh as adminApi. */
+export async function adminDownload(path: string, signal?: AbortSignal) {
+  const session = readAdminSession();
+  if (!session) throw new ApiError(401, "Signed out", { code: "UNAUTHORIZED" });
+
+  let token = session.accessToken;
+  if (session.expiresAt - Date.now() < 30_000) token = await refreshAccessToken();
+
+  try {
+    return await apiDownload(path, { signal, token });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      try {
+        return await apiDownload(path, { signal, token: await refreshAccessToken() });
+      } catch (retryError) {
+        if (retryError instanceof ApiError && retryError.status === 401) clearAdminSession();
         throw retryError;
       }
     }

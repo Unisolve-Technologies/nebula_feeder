@@ -54,3 +54,33 @@ export async function api<T>(
   }
   return envelope.data as T;
 }
+
+/**
+ * Authenticated file download (e.g. a CSV). The body is a file, not the JSON envelope, so it
+ * is read as a blob. A failure still comes back as the envelope, so check `ok` first.
+ */
+export async function apiDownload(
+  path: string,
+  { signal, token }: { signal?: AbortSignal; token?: string | null } = {},
+): Promise<{ blob: Blob; disposition: string | null }> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      signal,
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    throw new ApiError(0, "Cannot reach the server", { code: "NETWORK_ERROR" });
+  }
+  if (!res.ok) {
+    const envelope = (await res.json().catch(() => null)) as Envelope<unknown> | null;
+    const retryAfter = Number(res.headers.get("Retry-After"));
+    throw new ApiError(res.status, envelope?.error?.message ?? res.statusText, {
+      code: envelope?.error?.code,
+      details: envelope?.error?.details,
+      retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+    });
+  }
+  return { blob: await res.blob(), disposition: res.headers.get("Content-Disposition") };
+}

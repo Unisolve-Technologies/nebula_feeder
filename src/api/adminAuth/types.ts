@@ -26,5 +26,6 @@ export type Permission =
   | "payouts.view"
   | "payouts.manage"
   | "queues.view"
+  | "revenue.view"
   | "reference.view"
   | "reference.manage";

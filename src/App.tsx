@@ -21,6 +21,10 @@ import PayoutDetailPage from "./pages/Payouts/PayoutDetailPage";
 import PayoutHistoryPage from "./pages/Payouts/PayoutHistoryPage";
 import PayoutOverviewPage from "./pages/Payouts/PayoutOverviewPage";
 import PerformancePage from "./pages/Payouts/PerformancePage";
+import RevenueBonusesPage from "./pages/Revenue/RevenueBonusesPage";
+import RevenueOverviewPage from "./pages/Revenue/RevenueOverviewPage";
+import RevenuePlansHostsPage from "./pages/Revenue/RevenuePlansHostsPage";
+import RevenueTrendsPage from "./pages/Revenue/RevenueTrendsPage";
 import CallsPage from "./pages/Calls/CallsPage";
 import HostDetailPage from "./pages/Hosts/HostDetailPage";
 import HostEditPage from "./pages/Hosts/HostEditPage";
@@ -69,6 +73,10 @@ export default function App() {
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:id" element={<RequirePermission permission="plans.view"><PlanDetailPage /></RequirePermission>} />
             <Route path="/plans/:id/edit" element={<PlanFormPage />} />
+            <Route path="/revenue" element={<RequirePermission permission="revenue.view"><RevenueOverviewPage /></RequirePermission>} />
+            <Route path="/revenue/trends" element={<RequirePermission permission="revenue.view"><RevenueTrendsPage /></RequirePermission>} />
+            <Route path="/revenue/plans-hosts" element={<RequirePermission permission="revenue.view"><RevenuePlansHostsPage /></RequirePermission>} />
+            <Route path="/revenue/bonuses" element={<RequirePermission permission="revenue.view"><RevenueBonusesPage /></RequirePermission>} />
             <Route path="/payouts" element={<RequirePermission permission="payouts.view"><PayoutOverviewPage /></RequirePermission>} />
             <Route path="/payouts/performance" element={<RequirePermission permission="payouts.view"><PerformancePage /></RequirePermission>} />
             <Route path="/payouts/history" element={<RequirePermission permission="payouts.view"><PayoutHistoryPage /></RequirePermission>} />
