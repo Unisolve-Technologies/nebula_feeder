@@ -1,3 +1,4 @@
+import Brand from "@/components/common/Brand";
 import GridShape from "@/components/common/GridShape";
 import ThemeTogglerTwo from "@/components/common/ThemeTogglerTwo";
 import React from "react";
@@ -17,17 +18,12 @@ export default function AuthLayout({
             <GridShape />
 
             <div className="flex max-w-xs flex-col items-center">
-              <Link to="/" className="mb-4 block">
-                <img
-                  width={231}
-                  height={48}
-                  src="/images/logo/auth-logo.svg"
-                  alt="Logo"
-                />
+              <Link to="/" className="mb-4 block" aria-label="Nebula home">
+                <Brand onDark size={56} className="[&>span:last-child]:text-3xl" />
               </Link>
 
               <p className="text-center text-gray-400 dark:text-white/60">
-                Free and Open-Source Tailwind CSS Admin Dashboard Template
+                Nebula admin panel
               </p>
             </div>
           </div>

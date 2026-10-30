@@ -1,36 +1,28 @@
 import { useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import { usePerformance, usePerformanceSummary } from "@/api/payouts/hooks";
 import type { PerformanceFilters } from "@/api/payouts/types";
+import DateFilter from "@/components/filters/DateFilter";
+import { SearchBox, SelectFilter } from "@/components/filters/FilterBits";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import { BucketCell, HostLink, LoadMore, Money, StatCard } from "@/components/payouts/PayoutBits";
 import QueryStatus from "@/components/reference/QueryStatus";
 import Badge from "@/components/ui/badge/Badge";
 import { useInfiniteSentinel } from "@/hooks/useInfiniteSentinel";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { formatDate, formatRupees } from "@/lib/format";
 import { formatIstDateTime } from "@/lib/ist";
 import { NO_PAYOUT_ACCESS, isUuid, validateDayRange } from "@/lib/payouts";
 import { cn } from "@/utils";
 
-const field =
-  "h-10 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 const th = "px-4 py-3 text-start text-theme-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400";
 const td = "px-4 py-3 align-top text-theme-sm text-gray-700 dark:text-gray-300";
 const number = new Intl.NumberFormat("en-IN");
 
-function Labeled({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-xs font-medium text-gray-500 dark:text-gray-400">{label}</label>
-      {children}
-    </div>
-  );
-}
-
 export default function PerformancePage() {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const { params, set, setMany } = useUrlFilters();
   const hostParam = params.get("hostId") ?? "";
   const from = params.get("from") ?? undefined;
   const to = params.get("to") ?? undefined;
@@ -56,17 +48,6 @@ export default function PerformancePage() {
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const s = summary.data;
 
-  const set = (key: string, value: string | undefined) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true },
-    );
-
   return (
     <>
       <PageMeta title="Host performance | Nebula Admin" description="Daily host earnings." />
@@ -77,31 +58,26 @@ export default function PerformancePage() {
         </p>
 
         <div className="flex flex-wrap items-end gap-3 p-5">
-          <Labeled label="Host ID" htmlFor="perf-host">
-            <input
-              id="perf-host"
-              className={cn(field, "w-80 max-w-full", !hostValid && "border-error-500")}
-              placeholder="Paste a host id"
-              defaultValue={hostParam}
-              onChange={(e) => {
-                const v = e.target.value.trim();
-                if (v === "" || isUuid(v)) set("hostId", v || undefined);
-              }}
-            />
-          </Labeled>
-          <Labeled label="From" htmlFor="perf-from">
-            <input id="perf-from" type="date" className={field} value={from ?? ""} onChange={(e) => set("from", e.target.value || undefined)} />
-          </Labeled>
-          <Labeled label="To" htmlFor="perf-to">
-            <input id="perf-to" type="date" className={field} value={to ?? ""} onChange={(e) => set("to", e.target.value || undefined)} />
-          </Labeled>
-          <Labeled label="Status" htmlFor="perf-status">
-            <select id="perf-status" className={field} value={status ?? ""} onChange={(e) => set("status", e.target.value || undefined)}>
-              <option value="">All</option>
-              <option value="paid">Paid</option>
-              <option value="unpaid">Unpaid</option>
-            </select>
-          </Labeled>
+          <SearchBox
+            id="perf-host"
+            label="Host ID"
+            placeholder="Paste a host id"
+            applied={hostValid && hostParam ? hostParam : undefined}
+            toQuery={(t) => (isUuid(t) ? t.trim() : undefined)}
+            onApply={(v) => set("hostId", v)}
+            tooShort="That is not a valid host id."
+          />
+          <DateFilter id="perf-date" label="Day" from={from} to={to} onChange={(r) => setMany({ from: r.from, to: r.to })} />
+          <SelectFilter
+            id="perf-status"
+            label="Status"
+            value={status === "paid" || status === "unpaid" ? status : undefined}
+            options={[
+              { value: "paid", label: "Paid" },
+              { value: "unpaid", label: "Unpaid" },
+            ]}
+            onChange={(v) => set("status", v)}
+          />
         </div>
         {(rangeError || !hostValid) && (
           <p role="alert" className="px-5 pb-3 text-sm text-error-600 dark:text-error-500">

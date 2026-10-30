@@ -1084,6 +1084,312 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/otp-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every OTP that was sent, newest first
+         * @description Requires `otp.view`. One row per OTP request: the phone number, the device id and type the app sent (shown as sent, never verified), the IP, how the SMS went (`smsStatus`: queued, sent, failed, or not_configured in development), when it was created, expires and was used (`verifiedAt`), and the live account that owns the number. `state` sums it up: verified, failed, expired or active. The code itself is NOT in this list; `codeAvailable` says whether it is still stored (it is wiped after 7 days by default) and the reveal call returns it. Filter by part of the number (`q`, digits), `deviceId`, `deviceType`, `status`, `verified` and Indian-day `from` / `to`. Cursor pagination.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /**
+                     * @description Part of the phone number, 3 to 15 digits
+                     * @example 98765
+                     */
+                    q?: string;
+                    deviceId?: string;
+                    deviceType?: "android" | "ios" | "web";
+                    status?: "queued" | "sent" | "failed" | "not_configured";
+                    verified?: "true" | "false";
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of OTP records */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpLogsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/otp-logs/{id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show the code of one OTP
+         * @description Requires `otp.reveal` (the super admin by default). Returns the OTP code. While `usable` is true the code can still log somebody in, so treat it like a password. Every call is written to the audit log (who looked at which OTP; the code itself is not logged). 410 `CODE_PURGED` when the code is older than the retention period. Limited to 30 per minute per admin.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The code */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpRevealResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description OTP record not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description CODE_PURGED, the code is no longer stored */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is under maintenance (no login needed)
+         * @description For the app to call on start and about once a minute. Three switches: `app` (everything), `calls` and `payments`. Each is `active` (users are refused now), `scheduled` (switched on, starts later: show a heads-up) or `off`. While `active` or `scheduled` it carries the `title`, `message` and the `startsAt` / `endsAt` times (Indian time; `endsAt` may be null when nobody has said when it ends). While `app` is active, every other user call is refused with 503 `MAINTENANCE_APP` (the details carry the same text), except this call, and ending, joining, rejecting or cancelling a call that already exists. A `payments` switch makes creating a recharge order fail with 503 `MAINTENANCE_PAYMENTS`. The `calls` switch is reported here but does not block anything yet. Limited to 120 per minute per IP.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The three switches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaintenanceStatusResponse"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The app, calls and payments maintenance switches
+         * @description Requires `maintenance.view`. Always three entries. `status`: `active` (users are refused now), `scheduled` (on, starts later), `ended` (on, but the window is over so users are not refused; switch it off or set a new window) or `off`. `title` and `message` show the built-in text when none was set.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The switches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaintenanceListResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/maintenance/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who switched what, and when, newest first
+         * @description Requires `maintenance.view`. Optionally for one scope. Cursor pagination. Times are Indian time.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    scope?: "app" | "calls" | "payments";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of changes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaintenanceHistoryPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/maintenance/{scope}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a maintenance scope on or off, and set its message and window
+         * @description Requires `maintenance.manage`. `scope` is `app`, `calls` or `payments`. `enabled` is required. `title`, `message`, `startsAt` and `endsAt` are optional: left out keeps what is stored, `null` on a time clears it. Times are Indian time ("2026-11-05T22:00"). With no times, switching on takes effect at once and lasts until switched off. With `startsAt` in the future it is `scheduled`; at `endsAt` it ends by itself. `endsAt` must be after `startsAt` and, when switching on, in the future (400 otherwise). Switching the same state again is harmless. Audited, and written to the history. Takes effect on every server within about 5 seconds.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scope: "app" | "calls" | "payments";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateMaintenanceRequest"];
+                };
+            };
+            responses: {
+                /** @description The switch as it is now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaintenanceScopeResponse"];
+                    };
+                };
+                /** @description End time in the past */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/languages": {
         parameters: {
             query?: never;
@@ -1229,6 +1535,565 @@ export interface paths {
                 422: components["responses"]["ValidationFailed"];
             };
         };
+        trace?: never;
+    };
+    "/api/v1/admin/host-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each host's day-by-day performance, newest day first
+         * @description Requires `payouts.view`. One row per host per Indian day (the day the call ended): minutes, what the host earned and the number of earning calls in each of the four buckets (day / night x audio / video), the day's total, what an admin credited or debited by hand, `payable` (earned + credit - debit) and whether the day was already paid in cash. Only calls that earned money are counted. Money is rupees. Filter by `hostId` for one host's history, by `from` / `to` (Indian dates, inclusive) and by `isPaid`. Cursor pagination.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    hostId?: string;
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-07 */
+                    to?: string;
+                    isPaid?: "true" | "false";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of host days */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostPerformancePageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/host-performance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Totals for the days a filter matches
+         * @description Requires `payouts.view`. Same filters as the list (without paging). Adds up minutes, earnings and calls per bucket, the manual credits and debits, and `unpaidPayable` (what is still owed for the unpaid days in the filter). Money is rupees.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    hostId?: string;
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-07 */
+                    to?: string;
+                    isPaid?: "true" | "false";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Totals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostPerformanceSummaryResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is owed what (for the weekly cash payout)
+         * @description Requires `payouts.view`. Every host with unpaid days up to `to` (default: yesterday, because today is still being earned), with the number of days, what they earned, the manual credits and debits, and `payable`. `canPay` is false for a suspended host or when the days add up to nothing. Page through with `cursor` = the `nextCursor` of the previous page (a host id).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-07 */
+                    to?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Hosts that are owed money */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutOverviewResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cash payouts already made, newest first
+         * @description Requires `payouts.view`. Optionally for one host or one `status`. Reversed payouts stay in the list with `status: reversed`; a payment made again after a reversal is a separate, newer row. Cursor pagination. Money is rupees; times are Indian time.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    hostId?: string;
+                    /** @description paid = payouts that stand, reversed = cancelled ones */
+                    status?: "paid" | "reversed";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of payouts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One payout with the days it settled
+         * @description Requires `payouts.view`. The payout (amount, range, who paid, `status`) and `dayRows`: every day it settled, with the same per-bucket breakdown as the performance report. A reversed payout still lists its days; their `isPaid` / `payoutId` show where they stand now (unpaid, or paid by a newer payout). Money is rupees.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payout and its days */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutDetailResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Payout not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a payout whose money did not reach the host
+         * @description Requires `payouts.manage` and an `Idempotency-Key` header. Use it when the cash or bank transfer failed or was returned. The payout is marked `reversed` (it stays in the history), its days become unpaid again and the amount goes back to the host's balance. Then pay the days again with the normal pay call: that is a new payout with a new date, and the days are stamped with it. A reason is required. Works for a suspended host too. Retrying with the same key returns the same result. Audited. Refused with 409 `PAYOUT_ALREADY_REVERSED` or `IDEMPOTENCY_KEY_REUSED`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReversePayoutRequest"];
+                };
+            };
+            responses: {
+                /** @description The payout, now reversed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Payout or host not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description PAYOUT_ALREADY_REVERSED or IDEMPOTENCY_KEY_REUSED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/hosts/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What paying this host would settle (read only)
+         * @description Requires `payouts.view`. The host's unpaid days in the range (default: every unpaid day up to yesterday) with the total to hand over. `canPay` is false, with a `blockedReason` (HOST_SUSPENDED, NOTHING_TO_PAY or NOT_POSITIVE), when the payout would be refused. `balance` is the host's whole balance.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-07 */
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The days a payout would settle */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutPreviewResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Host not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/hosts/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record the cash payout for a range of days
+         * @description Requires `payouts.manage` and an `Idempotency-Key` header. Settles the host's UNPAID days between `from` and `to` (Indian dates, up to yesterday): they are flagged paid and earned + manual credits - manual debits leaves the host's balance. Refused with 409 `HOST_SUSPENDED`, `NOTHING_TO_PAY` (no unpaid days in the range) or `NOT_POSITIVE` (the debits cover the earnings). Retrying with the same key returns the same payout. Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HostPayoutRequest"];
+                };
+            };
+            responses: {
+                /** @description The payout that was recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutResponse"];
+                    };
+                };
+                /** @description Bad request (a payout reaching into today, or more than 2 decimals) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Host not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description HOST_SUSPENDED, NOTHING_TO_PAY, NOT_POSITIVE, BALANCE_MISMATCH or IDEMPOTENCY_KEY_REUSED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/hosts/{id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A host's manual credits and debits, newest first
+         * @description Requires `payouts.view`. Cursor pagination. Money is rupees.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of adjustments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        /**
+         * Credit or debit a host by hand
+         * @description Requires `payouts.manage` and an `Idempotency-Key` header. A credit adds to the host's balance, a debit takes from it. It is recorded on today's performance row (`manualCredit` / `manualDebit`). A debit can never take the balance below zero: 409 `INSUFFICIENT_HOST_BALANCE`. A reason is required. Amount is rupees with at most two decimals. Retrying with the same key returns the same adjustment. Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HostBalanceAdjustmentRequest"];
+                };
+            };
+            responses: {
+                /** @description The adjustment and the balance after it */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentResponse"];
+                    };
+                };
+                /** @description Bad request (a payout reaching into today, or more than 2 decimals) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Host not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description INSUFFICIENT_HOST_BALANCE or IDEMPOTENCY_KEY_REUSED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/user/host": {
@@ -2732,17 +3597,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/staff": {
+    "/api/v1/admin/users": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List admin and staff accounts, newest first (cursor pagination) */
+        /**
+         * All user accounts, newest first
+         * @description Requires `users.view`. Every account (callers and hosts alike; `isHost` marks approved hosts) with customer code, name, phone, status, language, the device of the latest login, last login time, join date and wallet balance (rupees). Search `q` matches a customer code, part of a phone number (3+ digits) or part of the name. Deleted accounts are left out unless `includeDeleted=true`. Cursor pagination.
+         */
         get: {
             parameters: {
                 query?: {
+                    /** @description Customer code, part of the phone number or the name */
+                    q?: string;
+                    status?: "active" | "blocked" | "suspended";
+                    isHost?: "true" | "false";
+                    includeDeleted?: "true" | "false";
+                    /**
+                     * @description Joined from this Indian day
+                     * @example 2026-11-01
+                     */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
                     cursor?: string;
                     limit?: number;
                 };
@@ -2752,7 +3632,57 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description A page of accounts (never includes password hashes) */
+                /** @description A page of users */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUsersPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List staff accounts, newest first (cursor pagination)
+         * @description An admin sees their own staff. The super admin sees all staff and may narrow to one admin with `adminId`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "active" | "disabled";
+                    /** @description Super admin only */
+                    adminId?: string;
+                    /** @description Part of the name or email */
+                    q?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of staff (never includes password hashes) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2768,8 +3698,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Create an admin or staff account (super admin only)
-         * @description Roles you can grant: `admin`, `staff`. You set the initial password (12+ characters) and share it out-of-band. Audited.
+         * Create a staff account
+         * @description For admins (the staff works under you) and the super admin (pass `adminId` to put them under an admin, or leave it out to keep them under yourself). The staff member gets exactly one role: one of yours or a built-in preset (400 `ROLE_NOT_AVAILABLE` for another admin's role). Their power is the role's permissions, never more than their admin holds. You set the initial password (12+ characters) and share it out-of-band. Audited.
          */
         post: {
             parameters: {
@@ -2793,8 +3723,26 @@ export interface paths {
                         "application/json": components["schemas"]["StaffResponse"];
                     };
                 };
+                /** @description ROLE_NOT_AVAILABLE */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                /** @description Role or admin not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 /** @description EMAIL_TAKEN */
                 409: {
                     headers: {
@@ -2808,6 +3756,146 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One staff account
+         * @description 404 for staff that are not yours (the super admin sees all).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The staff account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        /**
+         * Change a staff member's name, role, or (super admin only) admin
+         * @description Anything left out is kept. A new role takes effect within about 5 seconds, without signing them out. Moving staff to another admin (`adminId`, super admin only) needs a role that admin can use: the new admin's own role or a built-in preset (400 `ROLE_NOT_AVAILABLE` otherwise, so send `roleId` too). Audited with before and after.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateStaffRequest"];
+                };
+            };
+            responses: {
+                /** @description The staff account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffResponse"];
+                    };
+                };
+                /** @description ROLE_NOT_AVAILABLE */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        post?: never;
+        /**
+         * Delete a staff account
+         * @description A soft delete. They are signed out at once, disappear from lists, and their email can be used again. Audited.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeletedResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -2827,8 +3915,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Enable or disable an account (disabling signs it out everywhere immediately)
-         * @description You cannot change your own account, and super admins cannot be changed here. Audited.
+         * Disable or re-enable a staff account
+         * @description Disabling signs them out everywhere at once. Same request twice is harmless. Audited.
          */
         patch: {
             parameters: {
@@ -2845,7 +3933,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Updated account */
+                /** @description The account */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2854,18 +3942,9 @@ export interface paths {
                         "application/json": components["schemas"]["StaffResponse"];
                     };
                 };
-                /** @description Cannot change your own account */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                /** @description Admin not found */
+                /** @description Not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -2887,7 +3966,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Reset an account's password (signs it out everywhere) */
+        /**
+         * Reset a staff member's password
+         * @description Signs them out everywhere. Share the new password out-of-band. Audited (never the password).
+         */
         put: {
             parameters: {
                 query?: never;
@@ -2903,7 +3985,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Password reset */
+                /** @description Reset */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2912,18 +3994,9 @@ export interface paths {
                         "application/json": components["schemas"]["PasswordResetResponse"];
                     };
                 };
-                /** @description Use the change-password endpoint for your own account */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                /** @description Admin not found */
+                /** @description Not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -2935,6 +4008,619 @@ export interface paths {
                 422: components["responses"]["ValidationFailed"];
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The modules (and their permissions) you can hand out
+         * @description For admins and the super admin. The super admin gets every module, an admin gets only the modules they were given. Each module lists its permissions with a plain description, to build the checkboxes of a role (an admin) or the module picker (the super admin giving modules to an admin). `sensitive` modules, such as OTP codes, deserve a warning: anyone who holds them can act as somebody else.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The modules */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ModulesResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Roles
+         * @description For admins and the super admin. An admin sees the roles they made plus the built-in presets; the super admin sees every role and may narrow to one admin with `ownerId`. A role is a named list of permissions given to staff. `staffCount` is how many staff have it; `canEdit` says whether you may change or delete it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Super admin only: one admin's roles */
+                    ownerId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The roles */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolesResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        /**
+         * Create a role for your staff
+         * @description Admins and the super admin. The role belongs to you. You can only include permissions you hold yourself (403 otherwise); a name can be used once per owner (409 `ROLE_NAME_TAKEN`). Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description The role */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description ROLE_NAME_TAKEN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One role */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The role */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found (or not yours) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        /**
+         * Change a role's name, description or permissions
+         * @description You can change your own roles; the super admin can change any role, including the built-in presets. Anything left out is kept; `permissions` replaces the whole list, and you can only include permissions you hold. The change reaches the staff who have the role within about 5 seconds, with no sign-out. Audited with before and after.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description The role */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description ROLE_NAME_TAKEN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        post?: never;
+        /**
+         * Delete a role
+         * @description A soft delete: the role disappears from lists, the record stays. Refused with 409 `ROLE_IN_USE` while staff still have it (give them another role first), and built-in roles cannot be deleted. Audited.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeletedResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description ROLE_IN_USE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/revenue/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cash in, platform earnings, bonuses given and host payouts for a range of days
+         * @description Requires `revenue.view`. Indian days, inclusive; `to` defaults to today and `from` to 29 days before `to` (at most 1830 days). The figures sit side by side and are never netted: `cashIn` (paid recharges), `bonusesGiven` (sign-up bonuses and recharge plan bonuses, free credit that is not revenue), `calls` (what callers paid, split into the host share and `platformEarnings`, with day / night x audio / video detail) and `hostPayouts` (cash handed to hosts, reversed, and the difference). `wallets` is the position right now: `balance` is everything in wallets and `unusedRecharge` the part users paid for and have not spent (per user, the smaller of their balance and what they ever paid; bonus credit counts as spent first). Unused recharge turns into host share plus platform earnings when it is spent, so do not add it to platform earnings. `reconciliation` checks that all recharges + bonuses - call charges equal the wallets; `ok: false` means money moved somewhere this report does not know about. Money is rupees.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The figures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RevenueSummaryResponse"];
+                    };
+                };
+                /** @description Range longer than 1830 days */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/revenue/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The same figures day by day, week by week or month by month
+         * @description Requires `revenue.view`. One row per Indian day (`groupBy=day`, at most 366 days), week (Monday to Sunday) or month, oldest first, empty ones included so a chart has no gaps. A week or month cut off by the range shows only the part inside it (`from` / `to` of the row). `includesToday` marks the row that is still filling up. Rows have the same figures as the summary, without the wallet position. Money is rupees.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                    groupBy?: "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The series */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RevenueSeriesResponse"];
+                    };
+                };
+                /** @description Range too long for this grouping */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/revenue/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recharge income per plan
+         * @description Requires `revenue.view`. Paid orders in the range per plan: how many, how many different buyers, the cash in and the bonus the plan gave. Biggest cash in first. Plans with no paid order in the range are left out.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One row per plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RevenuePlansResponse"];
+                    };
+                };
+                /** @description Range longer than 1830 days */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/revenue/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Top hosts by what their calls earned the platform
+         * @description Requires `revenue.view`. Billed calls that ended in the range, per host: calls, minutes, what callers paid, the host share and the platform earnings. Highest platform earnings first; not paged (use `limit`, up to 100).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The top hosts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RevenueHostsResponse"];
+                    };
+                };
+                /** @description Range longer than 1830 days */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/revenue/bonuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every free credit given to users, newest first
+         * @description Requires `revenue.view`. The record of what the platform gave away: sign-up bonuses (`register_bonus`) and the extra credit on recharge plans (`recharge_bonus`, with the `orderId`). Cursor pagination. Money is rupees; times are Indian time.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of bonuses */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RevenueBonusesPageResponse"];
+                    };
+                };
+                /** @description Range longer than 1830 days */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/revenue/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a revenue report as CSV
+         * @description Requires `revenue.view`. `report` is `daily` (use `groupBy` for day / week / month), `plans`, `hosts` (the top 100) or `bonuses`. The response is a CSV file (UTF-8, money in rupees with two decimals, Indian days), not the usual JSON envelope; errors still are JSON. Every export is written to the audit log. A bonuses export is limited to 50,000 rows.
+         */
+        get: {
+            parameters: {
+                query: {
+                    report: "daily" | "plans" | "hosts" | "bonuses";
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                    groupBy?: "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The CSV file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description Range too long, or too many rows */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3954,6 +5640,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/host-directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All approved hosts with whether they are online, busy or offline
+         * @description Requires `hosts.view`. Unlike the application review list (`/admin/hosts`), this lists every approved host, whatever their review history, with their live `presence`: `online` (heartbeats arriving, free for a call), `busy` (in a call; `currentCallId` says which) or `offline`. A suspended host is listed too, always offline, with `isSuspended: true`. `counts` gives the number of hosts in each state right now (not affected by the filters). Presence is read live, so it is as fresh as the hosts' heartbeats (about 45 seconds). Newest host first; cursor pagination. Search `q` matches a nick name, name, customer code or part of the phone number.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    presence?: "online" | "offline" | "busy";
+                    q?: string;
+                    gender?: "male" | "female" | "other";
+                    /** @example hi */
+                    language?: string;
+                    suspended?: "true" | "false";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of hosts and the live counts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostDirectoryResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/calls": {
         parameters: {
             query?: never;
@@ -4432,6 +6169,332 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List admins with their modules, newest first (super admin only) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "active" | "disabled";
+                    /** @description Part of the name or email */
+                    q?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of admins */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccountsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        /**
+         * Create an admin and give them modules (super admin only)
+         * @description An admin can do anything inside the modules you give them (see `GET /admin/modules`), and can create staff and roles of their own within those modules. You set the initial password (12+ characters) and share it out-of-band. Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateAdminRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccountResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description EMAIL_TAKEN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One admin (super admin only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The admin */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccountResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        /**
+         * Rename an admin or change their modules (super admin only)
+         * @description Anything left out is kept; `modules` replaces the whole list. It takes effect within about 5 seconds, with no sign-out. Taking a module away also takes it away from that admin's staff at the same moment, whatever their roles say. Audited with before and after.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAdminRequest"];
+                };
+            };
+            responses: {
+                /** @description The admin */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccountResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        post?: never;
+        /**
+         * Delete an admin and everything under them (super admin only)
+         * @description A soft delete of the admin, every staff account working under them and every role they made. All of them are signed out at once and their emails can be used again. To keep a staff member, move them to another admin first (`PUT /admin/staff/{id}`). The answer says how many staff and roles went with the admin. Audited.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDeletedResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Disable or re-enable an admin (super admin only)
+         * @description Disabling signs the admin out everywhere at once. Their staff stay active. Same request twice is harmless. Audited.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description The admin */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccountResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reset an admin's password (super admin only)
+         * @description Signs them out everywhere. Share the new password out-of-band. Audited (never the password).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResetPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description Reset */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasswordResetResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4990,9 +7053,16 @@ export interface components {
                     /** Format: email */
                     email: string;
                     name: string | null;
-                    /** @enum {unknown} */
+                    /**
+                     * @description The account level
+                     * @enum {unknown}
+                     */
                     role: "super_admin" | "admin" | "staff";
-                    /** @description e.g. hosts.view, hosts.review */
+                    /** @description A staff member's role; null for super admins and admins */
+                    roleName: string | null;
+                    /** @description The modules an admin was given (empty for a super admin, who holds everything, and for staff) */
+                    modules: string[];
+                    /** @description What this account may do right now, e.g. hosts.view, hosts.review */
                     permissions: string[];
                 };
             };
@@ -5007,9 +7077,16 @@ export interface components {
                 /** Format: email */
                 email: string;
                 name: string | null;
-                /** @enum {unknown} */
+                /**
+                 * @description The account level
+                 * @enum {unknown}
+                 */
                 role: "super_admin" | "admin" | "staff";
-                /** @description e.g. hosts.view, hosts.review */
+                /** @description A staff member's role; null for super admins and admins */
+                roleName: string | null;
+                /** @description The modules an admin was given (empty for a super admin, who holds everything, and for staff) */
+                modules: string[];
+                /** @description What this account may do right now, e.g. hosts.view, hosts.review */
                 permissions: string[];
             };
             error: null;
@@ -5048,14 +7125,140 @@ export interface components {
                 /** Format: email */
                 email: string;
                 name: string | null;
-                /** @enum {unknown} */
-                role: "super_admin" | "admin" | "staff";
+                /** @description The staff member's role name */
+                role: string | null;
+                /** Format: uuid */
+                roleId: string | null;
+                /**
+                 * Format: uuid
+                 * @description The admin they work under
+                 */
+                adminId: string | null;
+                adminName: string | null;
                 /** @enum {unknown} */
                 status: "active" | "disabled";
-                /** Format: date-time */
                 lastLoginAt: string | null;
-                /** Format: date-time */
                 createdAt: string;
+            };
+            error: null;
+        };
+        AdminAccountResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: email */
+                email: string;
+                name: string | null;
+                /** @enum {unknown} */
+                status: "active" | "disabled";
+                modules: string[];
+                /** @description Staff working under this admin */
+                staffCount: number;
+                lastLoginAt: string | null;
+                createdAt: string;
+            };
+            error: null;
+        };
+        AdminAccountsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: email */
+                    email: string;
+                    name: string | null;
+                    /** @enum {unknown} */
+                    status: "active" | "disabled";
+                    modules: string[];
+                    /** @description Staff working under this admin */
+                    staffCount: number;
+                    lastLoginAt: string | null;
+                    createdAt: string;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        AdminDeletedResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                deleted: boolean;
+                staffDeleted: number;
+                rolesDeleted: number;
+            };
+            error: null;
+        };
+        RoleResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                description: string | null;
+                /**
+                 * Format: uuid
+                 * @description The admin who made it; null for a built-in preset
+                 */
+                ownerId: string | null;
+                ownerName: string | null;
+                isPreset: boolean;
+                permissions: string[];
+                staffCount: number;
+                /** @description Whether you may change or delete it */
+                canEdit: boolean;
+                createdAt: string;
+                updatedAt: string;
+            };
+            error: null;
+        };
+        RolesResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    description: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The admin who made it; null for a built-in preset
+                     */
+                    ownerId: string | null;
+                    ownerName: string | null;
+                    isPreset: boolean;
+                    permissions: string[];
+                    staffCount: number;
+                    /** @description Whether you may change or delete it */
+                    canEdit: boolean;
+                    createdAt: string;
+                    updatedAt: string;
+                }[];
+            };
+            error: null;
+        };
+        ModulesResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    key: string;
+                    label: string;
+                    description: string;
+                    /** @description Whoever holds it can act as somebody else; warn before handing it out */
+                    sensitive: boolean;
+                    permissions: {
+                        key: string;
+                        description: string;
+                    }[];
+                }[];
             };
             error: null;
         };
@@ -5069,13 +7272,19 @@ export interface components {
                     /** Format: email */
                     email: string;
                     name: string | null;
-                    /** @enum {unknown} */
-                    role: "super_admin" | "admin" | "staff";
+                    /** @description The staff member's role name */
+                    role: string | null;
+                    /** Format: uuid */
+                    roleId: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The admin they work under
+                     */
+                    adminId: string | null;
+                    adminName: string | null;
                     /** @enum {unknown} */
                     status: "active" | "disabled";
-                    /** Format: date-time */
                     lastLoginAt: string | null;
-                    /** Format: date-time */
                     createdAt: string;
                 }[];
                 /** @description Pass as `cursor` for the next page; null = no more */
@@ -5573,6 +7782,990 @@ export interface components {
             };
             error: null;
         };
+        HostPerformancePageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /**
+                     * Format: date
+                     * @description Indian calendar day (the day the calls ended)
+                     */
+                    date: string;
+                    /** Format: uuid */
+                    hostId: string;
+                    /** @description Host nick name */
+                    hostName: string | null;
+                    hostPhone: string | null;
+                    dayAudio: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    dayVideo: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    nightAudio: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    nightVideo: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    totalMinutes: number;
+                    totalCalls: number;
+                    /** @description Rupees earned from calls */
+                    totalAmount: number;
+                    /** @description Rupees an admin added by hand */
+                    manualCredit: number;
+                    /** @description Rupees an admin took by hand */
+                    manualDebit: number;
+                    /** @description totalAmount + manualCredit - manualDebit */
+                    payable: number;
+                    /** @description The admin has handed this day to the host in cash */
+                    isPaid: boolean;
+                    paidAt: string | null;
+                    /** Format: uuid */
+                    payoutId: string | null;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        HostPerformanceSummaryResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @description Host-days matched */
+                days: number;
+                dayAudio: {
+                    minutes: number;
+                    /** @description Rupees the host earned */
+                    amount: number;
+                    /** @description Calls that earned money */
+                    calls: number;
+                };
+                dayVideo: {
+                    minutes: number;
+                    /** @description Rupees the host earned */
+                    amount: number;
+                    /** @description Calls that earned money */
+                    calls: number;
+                };
+                nightAudio: {
+                    minutes: number;
+                    /** @description Rupees the host earned */
+                    amount: number;
+                    /** @description Calls that earned money */
+                    calls: number;
+                };
+                nightVideo: {
+                    minutes: number;
+                    /** @description Rupees the host earned */
+                    amount: number;
+                    /** @description Calls that earned money */
+                    calls: number;
+                };
+                totalMinutes: number;
+                totalCalls: number;
+                /** @description Rupees earned from calls */
+                totalAmount: number;
+                manualCredit: number;
+                manualDebit: number;
+                /** @description Still owed for the unpaid days matched, rupees */
+                unpaidPayable: number;
+            };
+            error: null;
+        };
+        PayoutOverviewResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /**
+                 * Format: date
+                 * @description Days up to and including this one are counted
+                 */
+                to: string;
+                /**
+                 * Format: uuid
+                 * @description Pass as cursor for the next page
+                 */
+                nextCursor: string | null;
+                items: {
+                    /** Format: uuid */
+                    hostId: string;
+                    hostName: string | null;
+                    hostPhone: string;
+                    isSuspended: boolean;
+                    unpaidDays: number;
+                    /** Format: date */
+                    firstUnpaidDate: string;
+                    /** Format: date */
+                    lastUnpaidDate: string;
+                    earned: number;
+                    manualCredit: number;
+                    manualDebit: number;
+                    /** @description earned + credit - debit */
+                    payable: number;
+                    /** @description Whole balance (includes days not yet payable) */
+                    balance: number;
+                    canPay: boolean;
+                }[];
+            };
+            error: null;
+        };
+        PayoutPreviewResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                hostId: string;
+                hostName: string | null;
+                hostPhone: string;
+                isSuspended: boolean;
+                balance: number;
+                /** Format: date */
+                from: string | null;
+                /** Format: date */
+                to: string;
+                days: {
+                    /** Format: uuid */
+                    id: string;
+                    /**
+                     * Format: date
+                     * @description Indian calendar day (the day the calls ended)
+                     */
+                    date: string;
+                    /** Format: uuid */
+                    hostId: string;
+                    /** @description Host nick name */
+                    hostName: string | null;
+                    hostPhone: string | null;
+                    dayAudio: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    dayVideo: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    nightAudio: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    nightVideo: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    totalMinutes: number;
+                    totalCalls: number;
+                    /** @description Rupees earned from calls */
+                    totalAmount: number;
+                    /** @description Rupees an admin added by hand */
+                    manualCredit: number;
+                    /** @description Rupees an admin took by hand */
+                    manualDebit: number;
+                    /** @description totalAmount + manualCredit - manualDebit */
+                    payable: number;
+                    /** @description The admin has handed this day to the host in cash */
+                    isPaid: boolean;
+                    paidAt: string | null;
+                    /** Format: uuid */
+                    payoutId: string | null;
+                }[];
+                earned: number;
+                manualCredit: number;
+                manualDebit: number;
+                /** @description The cash to hand over */
+                payable: number;
+                canPay: boolean;
+                /** @enum {unknown} */
+                blockedReason: "HOST_SUSPENDED" | "NOTHING_TO_PAY" | "NOT_POSITIVE" | null;
+            };
+            error: null;
+        };
+        PayoutResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                hostId: string;
+                hostName: string | null;
+                hostPhone: string | null;
+                /** Format: uuid */
+                adminId: string;
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                days: number;
+                earned: number;
+                manualCredit: number;
+                manualDebit: number;
+                /** @description Rupees handed over in cash */
+                amount: number;
+                note: string | null;
+                /** @description When this payout was recorded, Indian time (+05:30). Paying again after a reversal is a new payout with a new date */
+                paidAt: string;
+                /**
+                 * @description reversed = the money did not reach the host, so the days went back to unpaid
+                 * @enum {unknown}
+                 */
+                status: "paid" | "reversed";
+                reversedAt: string | null;
+                /**
+                 * Format: uuid
+                 * @description Admin who reversed it
+                 */
+                reversedBy: string | null;
+                reverseReason: string | null;
+            };
+            error: null;
+        };
+        PayoutDetailResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                hostId: string;
+                hostName: string | null;
+                hostPhone: string | null;
+                /** Format: uuid */
+                adminId: string;
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                days: number;
+                earned: number;
+                manualCredit: number;
+                manualDebit: number;
+                /** @description Rupees handed over in cash */
+                amount: number;
+                note: string | null;
+                /** @description When this payout was recorded, Indian time (+05:30). Paying again after a reversal is a new payout with a new date */
+                paidAt: string;
+                /**
+                 * @description reversed = the money did not reach the host, so the days went back to unpaid
+                 * @enum {unknown}
+                 */
+                status: "paid" | "reversed";
+                reversedAt: string | null;
+                /**
+                 * Format: uuid
+                 * @description Admin who reversed it
+                 */
+                reversedBy: string | null;
+                reverseReason: string | null;
+                /** @description The days this payout settled, oldest first (listed after a reversal too; isPaid shows their state now) */
+                dayRows: {
+                    /** Format: uuid */
+                    id: string;
+                    /**
+                     * Format: date
+                     * @description Indian calendar day (the day the calls ended)
+                     */
+                    date: string;
+                    /** Format: uuid */
+                    hostId: string;
+                    /** @description Host nick name */
+                    hostName: string | null;
+                    hostPhone: string | null;
+                    dayAudio: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    dayVideo: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    nightAudio: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    nightVideo: {
+                        minutes: number;
+                        /** @description Rupees the host earned */
+                        amount: number;
+                        /** @description Calls that earned money */
+                        calls: number;
+                    };
+                    totalMinutes: number;
+                    totalCalls: number;
+                    /** @description Rupees earned from calls */
+                    totalAmount: number;
+                    /** @description Rupees an admin added by hand */
+                    manualCredit: number;
+                    /** @description Rupees an admin took by hand */
+                    manualDebit: number;
+                    /** @description totalAmount + manualCredit - manualDebit */
+                    payable: number;
+                    /** @description The admin has handed this day to the host in cash */
+                    isPaid: boolean;
+                    paidAt: string | null;
+                    /** Format: uuid */
+                    payoutId: string | null;
+                }[];
+            };
+            error: null;
+        };
+        PayoutsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    hostId: string;
+                    hostName: string | null;
+                    hostPhone: string | null;
+                    /** Format: uuid */
+                    adminId: string;
+                    /** Format: date */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                    days: number;
+                    earned: number;
+                    manualCredit: number;
+                    manualDebit: number;
+                    /** @description Rupees handed over in cash */
+                    amount: number;
+                    note: string | null;
+                    /** @description When this payout was recorded, Indian time (+05:30). Paying again after a reversal is a new payout with a new date */
+                    paidAt: string;
+                    /**
+                     * @description reversed = the money did not reach the host, so the days went back to unpaid
+                     * @enum {unknown}
+                     */
+                    status: "paid" | "reversed";
+                    reversedAt: string | null;
+                    /**
+                     * Format: uuid
+                     * @description Admin who reversed it
+                     */
+                    reversedBy: string | null;
+                    reverseReason: string | null;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        AdjustmentResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                hostId: string;
+                /** Format: uuid */
+                adminId: string;
+                /** @enum {unknown} */
+                kind: "credit" | "debit";
+                amount: number;
+                reason: string;
+                /**
+                 * Format: date
+                 * @description The performance day it was recorded on
+                 */
+                date: string;
+                /** @description The host balance right after, rupees */
+                balanceAfter: number;
+                createdAt: string;
+                /** @description Host balance after, rupees */
+                balance: number;
+            };
+            error: null;
+        };
+        AdjustmentsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    hostId: string;
+                    /** Format: uuid */
+                    adminId: string;
+                    /** @enum {unknown} */
+                    kind: "credit" | "debit";
+                    amount: number;
+                    reason: string;
+                    /**
+                     * Format: date
+                     * @description The performance day it was recorded on
+                     */
+                    date: string;
+                    /** @description The host balance right after, rupees */
+                    balanceAfter: number;
+                    createdAt: string;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        MaintenanceStatusResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                app: {
+                    /** @enum {unknown} */
+                    status: "active" | "scheduled" | "off";
+                    title: string | null;
+                    message: string | null;
+                    startsAt: string | null;
+                    /** @description Null when nobody has said when it ends */
+                    endsAt: string | null;
+                };
+                calls: {
+                    /** @enum {unknown} */
+                    status: "active" | "scheduled" | "off";
+                    title: string | null;
+                    message: string | null;
+                    startsAt: string | null;
+                    /** @description Null when nobody has said when it ends */
+                    endsAt: string | null;
+                };
+                payments: {
+                    /** @enum {unknown} */
+                    status: "active" | "scheduled" | "off";
+                    title: string | null;
+                    message: string | null;
+                    startsAt: string | null;
+                    /** @description Null when nobody has said when it ends */
+                    endsAt: string | null;
+                };
+                serverTime: string;
+            };
+            error: null;
+        };
+        MaintenanceListResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** @enum {unknown} */
+                    scope: "app" | "calls" | "payments";
+                    enabled: boolean;
+                    /**
+                     * @description active = users are refused now; scheduled = on, starts later; ended = on but the window is over (users are not refused)
+                     * @enum {unknown}
+                     */
+                    status: "active" | "scheduled" | "ended" | "off";
+                    title: string;
+                    message: string;
+                    startsAt: string | null;
+                    endsAt: string | null;
+                    updatedAt: string | null;
+                    /** Format: uuid */
+                    updatedBy: string | null;
+                }[];
+            };
+            error: null;
+        };
+        MaintenanceScopeResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @enum {unknown} */
+                scope: "app" | "calls" | "payments";
+                enabled: boolean;
+                /**
+                 * @description active = users are refused now; scheduled = on, starts later; ended = on but the window is over (users are not refused)
+                 * @enum {unknown}
+                 */
+                status: "active" | "scheduled" | "ended" | "off";
+                title: string;
+                message: string;
+                startsAt: string | null;
+                endsAt: string | null;
+                updatedAt: string | null;
+                /** Format: uuid */
+                updatedBy: string | null;
+            };
+            error: null;
+        };
+        MaintenanceHistoryPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    scope: "app" | "calls" | "payments";
+                    /** @enum {unknown} */
+                    action: "enabled" | "disabled" | "updated";
+                    /** Format: uuid */
+                    adminId: string;
+                    enabled: boolean;
+                    title: string | null;
+                    message: string | null;
+                    startsAt: string | null;
+                    endsAt: string | null;
+                    at: string;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        OtpLogsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @description Country code and number, e.g. +919876543210 */
+                    phone: string;
+                    countryCode: string;
+                    phoneNumber: string;
+                    /** @description As the app sent it; not verified */
+                    deviceId: string;
+                    /** @enum {unknown} */
+                    deviceType: "android" | "ios" | "web";
+                    ip: string | null;
+                    /**
+                     * @description not_configured = development without an SMS provider
+                     * @enum {unknown}
+                     */
+                    smsStatus: "queued" | "sent" | "failed" | "not_configured";
+                    smsError: string | null;
+                    sentAt: string | null;
+                    /** @description Indian time (+05:30) */
+                    createdAt: string;
+                    expiresAt: string;
+                    /** @description When the OTP was used to log in */
+                    verifiedAt: string | null;
+                    /** @enum {unknown} */
+                    state: "verified" | "failed" | "expired" | "active";
+                    /** @description The code is still stored; read it with the reveal call */
+                    codeAvailable: boolean;
+                    /**
+                     * Format: uuid
+                     * @description The live account that owns the number
+                     */
+                    userId: string | null;
+                    customerCode: string | null;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        OtpRevealResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                phone: string;
+                /** @description The 6 digit OTP */
+                code: string;
+                expiresAt: string;
+                /** @description Could still log somebody in (not used, not expired) */
+                usable: boolean;
+            };
+            error: null;
+        };
+        AdminUsersPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    customerCode: string;
+                    name: string | null;
+                    /** @description Country code and number */
+                    phone: string;
+                    countryCode: string;
+                    phoneNumber: string;
+                    language: string;
+                    /** @enum {unknown} */
+                    status: "active" | "blocked" | "suspended";
+                    /** @description An approved host */
+                    isHost: boolean;
+                    isDeleted: boolean;
+                    deviceId: string | null;
+                    /** @enum {unknown} */
+                    deviceType: "android" | "ios" | "web" | null;
+                    lastLoginAt: string | null;
+                    joinedAt: string;
+                    /** @description Rupees */
+                    walletBalance: number;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        HostDirectoryResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    userId: string;
+                    customerCode: string;
+                    /** @description The name callers see */
+                    nickName: string;
+                    /** @description The real name */
+                    name: string;
+                    phone: string;
+                    gender: string;
+                    languages: string[];
+                    avatarUrl: string | null;
+                    /**
+                     * @description online = free for a call, busy = in a call
+                     * @enum {unknown}
+                     */
+                    presence: "online" | "offline" | "busy";
+                    /** Format: uuid */
+                    currentCallId: string | null;
+                    /** @description Last heartbeat of an online host */
+                    lastSeenAt: string | null;
+                    isSuspended: boolean;
+                    /** @enum {unknown} */
+                    accountStatus: "active" | "blocked" | "suspended";
+                    approvedAt: string | null;
+                }[];
+                nextCursor: string | null;
+                counts: {
+                    total: number;
+                    online: number;
+                    busy: number;
+                    offline: number;
+                };
+            };
+            error: null;
+        };
+        RevenueSummaryResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                includesToday: boolean;
+                cashIn: {
+                    orders: number;
+                    /** @description Rupees users paid for recharges */
+                    amount: number;
+                };
+                bonusesGiven: {
+                    register: {
+                        count: number;
+                        amount: number;
+                    };
+                    recharge: {
+                        /** @description Paid orders that came with extra credit */
+                        orders: number;
+                        amount: number;
+                    };
+                    /** @description Free credit given; not revenue */
+                    total: number;
+                };
+                calls: {
+                    calls: number;
+                    minutes: number;
+                    /** @description Rupees callers paid */
+                    charged: number;
+                    /** @description Rupees the hosts earned */
+                    hostShare: number;
+                    /** @description Rupees the platform kept */
+                    platformEarnings: number;
+                    dayAudio: {
+                        calls: number;
+                        minutes: number;
+                        /** @description Rupees callers paid */
+                        charged: number;
+                        /** @description Rupees the hosts earned */
+                        hostShare: number;
+                        /** @description Rupees the platform kept */
+                        platformEarnings: number;
+                    };
+                    dayVideo: {
+                        calls: number;
+                        minutes: number;
+                        /** @description Rupees callers paid */
+                        charged: number;
+                        /** @description Rupees the hosts earned */
+                        hostShare: number;
+                        /** @description Rupees the platform kept */
+                        platformEarnings: number;
+                    };
+                    nightAudio: {
+                        calls: number;
+                        minutes: number;
+                        /** @description Rupees callers paid */
+                        charged: number;
+                        /** @description Rupees the hosts earned */
+                        hostShare: number;
+                        /** @description Rupees the platform kept */
+                        platformEarnings: number;
+                    };
+                    nightVideo: {
+                        calls: number;
+                        minutes: number;
+                        /** @description Rupees callers paid */
+                        charged: number;
+                        /** @description Rupees the hosts earned */
+                        hostShare: number;
+                        /** @description Rupees the platform kept */
+                        platformEarnings: number;
+                    };
+                };
+                hostPayouts: {
+                    count: number;
+                    /** @description Cash payouts recorded in the period */
+                    paid: number;
+                    reversedCount: number;
+                    /** @description Payouts reversed in the period (the money came back) */
+                    reversed: number;
+                    /** @description paid - reversed */
+                    net: number;
+                };
+                wallets: {
+                    /** @description Everything in wallets right now */
+                    balance: number;
+                    /** @description The part users paid for and have not spent (bonus counts as spent first) */
+                    unusedRecharge: number;
+                    asOf: string;
+                };
+                reconciliation: {
+                    /** @description All recharges + bonuses - call charges */
+                    expectedBalance: number;
+                    actualBalance: number;
+                    difference: number;
+                    ok: boolean;
+                };
+            };
+            error: null;
+        };
+        RevenueSeriesResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @enum {unknown} */
+                groupBy: "day" | "week" | "month";
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                items: {
+                    /**
+                     * Format: date
+                     * @description First day of this row inside the requested range
+                     */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                    /** @description Still filling up */
+                    includesToday: boolean;
+                    cashIn: {
+                        orders: number;
+                        /** @description Rupees users paid for recharges */
+                        amount: number;
+                    };
+                    bonusesGiven: {
+                        register: {
+                            count: number;
+                            amount: number;
+                        };
+                        recharge: {
+                            /** @description Paid orders that came with extra credit */
+                            orders: number;
+                            amount: number;
+                        };
+                        /** @description Free credit given; not revenue */
+                        total: number;
+                    };
+                    calls: {
+                        calls: number;
+                        minutes: number;
+                        /** @description Rupees callers paid */
+                        charged: number;
+                        /** @description Rupees the hosts earned */
+                        hostShare: number;
+                        /** @description Rupees the platform kept */
+                        platformEarnings: number;
+                        dayAudio: {
+                            calls: number;
+                            minutes: number;
+                            /** @description Rupees callers paid */
+                            charged: number;
+                            /** @description Rupees the hosts earned */
+                            hostShare: number;
+                            /** @description Rupees the platform kept */
+                            platformEarnings: number;
+                        };
+                        dayVideo: {
+                            calls: number;
+                            minutes: number;
+                            /** @description Rupees callers paid */
+                            charged: number;
+                            /** @description Rupees the hosts earned */
+                            hostShare: number;
+                            /** @description Rupees the platform kept */
+                            platformEarnings: number;
+                        };
+                        nightAudio: {
+                            calls: number;
+                            minutes: number;
+                            /** @description Rupees callers paid */
+                            charged: number;
+                            /** @description Rupees the hosts earned */
+                            hostShare: number;
+                            /** @description Rupees the platform kept */
+                            platformEarnings: number;
+                        };
+                        nightVideo: {
+                            calls: number;
+                            minutes: number;
+                            /** @description Rupees callers paid */
+                            charged: number;
+                            /** @description Rupees the hosts earned */
+                            hostShare: number;
+                            /** @description Rupees the platform kept */
+                            platformEarnings: number;
+                        };
+                    };
+                    hostPayouts: {
+                        count: number;
+                        /** @description Cash payouts recorded in the period */
+                        paid: number;
+                        reversedCount: number;
+                        /** @description Payouts reversed in the period (the money came back) */
+                        reversed: number;
+                        /** @description paid - reversed */
+                        net: number;
+                    };
+                }[];
+            };
+            error: null;
+        };
+        RevenuePlansResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                items: {
+                    /** Format: uuid */
+                    planId: string;
+                    name: string;
+                    orders: number;
+                    buyers: number;
+                    cashIn: number;
+                    bonusGiven: number;
+                }[];
+            };
+            error: null;
+        };
+        RevenueHostsResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                items: {
+                    /** Format: uuid */
+                    hostId: string;
+                    hostName: string | null;
+                    hostPhone: string | null;
+                    calls: number;
+                    minutes: number;
+                    userPaid: number;
+                    hostShare: number;
+                    platformEarnings: number;
+                }[];
+            };
+            error: null;
+        };
+        RevenueBonusesPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    kind: "register_bonus" | "recharge_bonus";
+                    /** @description Indian time (+05:30) */
+                    at: string;
+                    /** Format: uuid */
+                    userId: string;
+                    customerCode: string | null;
+                    phone: string | null;
+                    /** @description Rupees of free credit */
+                    amount: number;
+                    /**
+                     * Format: uuid
+                     * @description The recharge order a recharge bonus came with
+                     */
+                    orderId: string | null;
+                }[];
+                nextCursor: string | null;
+            };
+            error: null;
+        };
         AdminCallsPageResponse: {
             /** @constant */
             success: true;
@@ -6044,6 +9237,9 @@ export interface components {
         SendOtpRequest: {
             countryCode: string;
             phoneNumber: string;
+            deviceId: string;
+            /** @enum {string} */
+            deviceType: "android" | "ios" | "web";
         };
         VerifyOtpRequest: {
             countryCode: string;
@@ -6126,9 +9322,39 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
-            /** @enum {string} */
-            role: "admin" | "staff";
             password: string;
+            /** Format: uuid */
+            roleId: string;
+            /** Format: uuid */
+            adminId?: string;
+        };
+        UpdateStaffRequest: {
+            name?: string;
+            /** Format: uuid */
+            roleId?: string;
+            /** Format: uuid */
+            adminId?: string;
+        };
+        CreateAdminRequest: {
+            /** Format: email */
+            email: string;
+            name: string;
+            password: string;
+            modules: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "reference" | "queues")[];
+        };
+        UpdateAdminRequest: {
+            name?: string;
+            modules?: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "reference" | "queues")[];
+        };
+        CreateRoleRequest: {
+            name: string;
+            description?: string;
+            permissions: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
+        };
+        UpdateRoleRequest: {
+            name?: string;
+            description?: string | null;
+            permissions?: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
         };
         StaffStatusRequest: {
             /** @enum {string} */
@@ -6252,6 +9478,27 @@ export interface components {
         };
         ForceEndRequest: {
             reason?: string;
+        };
+        HostPayoutRequest: {
+            from: string;
+            to: string;
+            note?: string;
+        };
+        ReversePayoutRequest: {
+            reason: string;
+        };
+        UpdateMaintenanceRequest: {
+            enabled: boolean;
+            title?: string;
+            message?: string;
+            startsAt?: string | null;
+            endsAt?: string | null;
+        };
+        HostBalanceAdjustmentRequest: {
+            /** @enum {string} */
+            kind: "credit" | "debit";
+            amount: number;
+            reason: string;
         };
         CreatePlanRequest: {
             name: string;

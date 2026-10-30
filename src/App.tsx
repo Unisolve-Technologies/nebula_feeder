@@ -4,7 +4,7 @@ import {
   BrowserRouter as Router,
   Routes,
 } from "react-router";
-import { GuestOnly, HomeRedirect, RequireAdmin } from "./components/auth/AdminRoutes";
+import { GuestOnly, HomeRedirect, RequireAdmin, RequireLevel } from "./components/auth/AdminRoutes";
 import RequirePermission from "./components/auth/RequirePermission";
 import Toaster from "./components/common/Toaster";
 import { ScrollToTop } from "./components/common/ScrollToTop";
@@ -17,6 +17,10 @@ import FeederGridPage from "./pages/Feeders/FeederGridPage";
 import FeederList from "./pages/Feeders/FeederList";
 import FormElements from "./pages/Forms/FormElements";
 import HostPayoutPage from "./pages/Payouts/HostPayoutPage";
+import MaintenancePage from "./pages/Maintenance/MaintenancePage";
+import HostDirectoryPage from "./pages/HostDirectory/HostDirectoryPage";
+import OtpHistoryPage from "./pages/Otp/OtpHistoryPage";
+import UsersPage from "./pages/Users/UsersPage";
 import PayoutDetailPage from "./pages/Payouts/PayoutDetailPage";
 import PayoutHistoryPage from "./pages/Payouts/PayoutHistoryPage";
 import PayoutOverviewPage from "./pages/Payouts/PayoutOverviewPage";
@@ -36,6 +40,8 @@ import PricingPage from "./pages/Pricing/PricingPage";
 import AdminProfilePage from "./pages/Profile/AdminProfilePage";
 import QueuesPage from "./pages/Queues/QueuesPage";
 import ReferenceData from "./pages/Reference/ReferenceData";
+import AdminsPage from "./pages/Admins/AdminsPage";
+import RolesPage from "./pages/Roles/RolesPage";
 import StaffPage from "./pages/Staff/StaffPage";
 import Blank from "./pages/OtherPage/Blank";
 import NotFound from "./pages/OtherPage/NotFound";
@@ -73,6 +79,10 @@ export default function App() {
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:id" element={<RequirePermission permission="plans.view"><PlanDetailPage /></RequirePermission>} />
             <Route path="/plans/:id/edit" element={<PlanFormPage />} />
+            <Route path="/host-directory" element={<RequirePermission permission="hosts.view"><HostDirectoryPage /></RequirePermission>} />
+            <Route path="/users" element={<RequirePermission permission="users.view"><UsersPage /></RequirePermission>} />
+            <Route path="/otp-logs" element={<RequirePermission permission="otp.view"><OtpHistoryPage /></RequirePermission>} />
+            <Route path="/maintenance" element={<RequirePermission permission="maintenance.view"><MaintenancePage /></RequirePermission>} />
             <Route path="/revenue" element={<RequirePermission permission="revenue.view"><RevenueOverviewPage /></RequirePermission>} />
             <Route path="/revenue/trends" element={<RequirePermission permission="revenue.view"><RevenueTrendsPage /></RequirePermission>} />
             <Route path="/revenue/plans-hosts" element={<RequirePermission permission="revenue.view"><RevenuePlansHostsPage /></RequirePermission>} />
@@ -84,7 +94,9 @@ export default function App() {
             <Route path="/payouts/hosts/:hostId"element={<RequirePermission permission="payouts.view"><HostPayoutPage /></RequirePermission>} />
             <Route path="/calls" element={<RequirePermission permission="calls.view"><CallsPage /></RequirePermission>} />
             <Route path="/pricing" element={<RequirePermission permission="pricing.view"><PricingPage /></RequirePermission>} />
-            <Route path="/staff" element={<RequirePermission permission="staff.manage"><StaffPage /></RequirePermission>} />
+            <Route path="/admins" element={<RequireLevel allow="admins"><AdminsPage /></RequireLevel>} />
+            <Route path="/staff" element={<RequireLevel allow="staff"><StaffPage /></RequireLevel>} />
+            <Route path="/roles" element={<RequireLevel allow="staff"><RolesPage /></RequireLevel>} />
             <Route path="/queues" element={<RequirePermission permission="queues.view"><QueuesPage /></RequirePermission>} />
             <Route path="/account" element={<AdminProfilePage />} />
 

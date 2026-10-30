@@ -85,7 +85,7 @@ export interface RevenuePlans {
 export interface HostRevenueItem {
   hostId: string;
   hostName: string | null;
-  hostPhone: string;
+  hostPhone: string | null;
   calls: number;
   minutes: number;
   userPaid: number;

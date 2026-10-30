@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router";
 import { useRevenueHosts, useRevenuePlans } from "@/api/revenue/hooks";
+import { SelectFilter } from "@/components/filters/FilterBits";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import { ExportButton, RefreshBar, RevenueAsync, TableSkeleton, cardShell, td, th } from "@/components/revenue/RevenueBits";
@@ -188,19 +189,15 @@ export default function RevenuePlansHostsPage() {
           ))}
         </div>
         {tab === "hosts" && (
-          <div className="flex items-center gap-2">
-            <label htmlFor="host-limit" className="text-xs font-medium text-gray-500 dark:text-gray-400">Show top</label>
-            <select
-              id="host-limit"
-              className="h-10 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-              value={limit}
-              onChange={(e) => set("limit", e.target.value === "20" ? undefined : e.target.value)}
-            >
-              {LIMITS.map((l) => (
-                <option key={l} value={l}>{l}</option>
-              ))}
-            </select>
-          </div>
+          <SelectFilter
+            id="host-limit"
+            label="Show top"
+            value={String(limit)}
+            allLabel={null}
+            options={LIMITS.map((l) => ({ value: String(l), label: String(l) }))}
+            onChange={(v) => set("limit", !v || v === "20" ? undefined : v)}
+            className="w-28"
+          />
         )}
       </div>
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
+import RangeSelect from "@/components/filters/RangeSelect";
 import { cardShell } from "@/components/revenue/RevenueBits";
 import { PRESETS, type DateRange, type RangePreset } from "@/lib/revenue";
 import { cn } from "@/utils";
@@ -11,8 +12,7 @@ const TABS = [
   { to: "/revenue/bonuses", label: "Bonuses given", end: false },
 ];
 
-const dateField =
-  "h-10 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+const RANGE_OPTIONS = [...PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: "custom", label: "Custom date" }];
 
 /** Switches between the revenue screens and keeps the chosen range in the URL. */
 function RevenueNav() {
@@ -50,58 +50,22 @@ interface RangeControlProps {
   includesToday?: boolean;
   onPreset: (id: Exclude<RangePreset, "custom">) => void;
   onCustom: (from: string, to: string) => void;
-  onStartCustom: () => void;
 }
 
-function RangeControl({ preset, range, rangeError, serverError, includesToday, onPreset, onCustom, onStartCustom }: RangeControlProps) {
+function RangeControl({ preset, range, rangeError, serverError, includesToday, onPreset, onCustom }: RangeControlProps) {
   const message = rangeError ?? serverError;
   return (
     <div className={cn(cardShell, "p-4")}>
       <div className="flex flex-wrap items-end gap-3">
-        <div role="group" aria-label="Date range" className="flex flex-wrap gap-1 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900">
-          {PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={preset === p.id}
-              onClick={() => onPreset(p.id)}
-              className={cn(
-                "rounded-md px-3 py-2 text-sm font-medium",
-                preset === p.id
-                  ? "bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white"
-                  : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={preset === "custom"}
-            onClick={onStartCustom}
-            className={cn(
-              "rounded-md px-3 py-2 text-sm font-medium",
-              preset === "custom"
-                ? "bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white"
-                : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",
-            )}
-          >
-            Custom
-          </button>
-        </div>
-
-        {preset === "custom" && (
-          <>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="rev-from" className="text-xs font-medium text-gray-500 dark:text-gray-400">From</label>
-              <input id="rev-from" type="date" className={dateField} value={range.from} onChange={(e) => onCustom(e.target.value, range.to)} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="rev-to" className="text-xs font-medium text-gray-500 dark:text-gray-400">To</label>
-              <input id="rev-to" type="date" className={dateField} value={range.to} onChange={(e) => onCustom(range.from, e.target.value)} />
-            </div>
-          </>
-        )}
+        <RangeSelect
+          id="rev-range"
+          options={RANGE_OPTIONS}
+          value={preset}
+          from={range.from}
+          to={range.to}
+          onPreset={(v) => onPreset(v as Exclude<RangePreset, "custom">)}
+          onCustom={(r) => onCustom(r.from, r.to)}
+        />
 
         {includesToday && (
           <span className="rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-orange-400">

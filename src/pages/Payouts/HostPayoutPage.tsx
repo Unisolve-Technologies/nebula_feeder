@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { usePayoutHistory, usePayoutPreview } from "@/api/payouts/hooks";
 import type { AdjustmentKind, PayoutPreview } from "@/api/payouts/types";
+import DatePicker from "@/components/filters/DatePicker";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import AdjustDialog from "@/components/payouts/AdjustDialog";
@@ -17,8 +18,6 @@ import { useInfiniteSentinel } from "@/hooks/useInfiniteSentinel";
 import { formatDate, formatRupees } from "@/lib/format";
 import { NO_PAYOUT_ACCESS, blockedMessage, lastWeekMonToSun, validateDayRange, validatePayoutTo, yesterdayIst } from "@/lib/payouts";
 
-const dateInput =
-  "h-10 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 const th = "px-4 py-3 text-start text-theme-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400";
 const td = "px-4 py-3 align-top text-theme-sm text-gray-700 dark:text-gray-300";
 
@@ -143,14 +142,8 @@ export default function HostPayoutPage() {
               <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
                 <h3 className="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Unpaid days</h3>
                 <div className="mb-4 flex flex-wrap items-end gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="pv-from" className="text-xs font-medium text-gray-500 dark:text-gray-400">From</label>
-                    <input id="pv-from" type="date" className={dateInput} max={yesterdayIst()} value={from ?? ""} onChange={(e) => setRange({ from: e.target.value || undefined, to })} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="pv-to" className="text-xs font-medium text-gray-500 dark:text-gray-400">To</label>
-                    <input id="pv-to" type="date" className={dateInput} max={yesterdayIst()} value={to ?? ""} onChange={(e) => setRange({ from, to: e.target.value || undefined })} />
-                  </div>
+                  <DatePicker id="pv-from" label="From" value={from} max={yesterdayIst()} onChange={(day) => setRange({ from: day, to })} />
+                  <DatePicker id="pv-to" label="To" value={to} max={yesterdayIst()} onChange={(day) => setRange({ from, to: day })} />
                   <Button type="button" size="sm" variant="outline" className="!px-3 !py-2.5" onClick={() => setRange(lastWeekMonToSun())}>
                     Last week (Mon to Sun)
                   </Button>

@@ -11,7 +11,6 @@ export type ChangePasswordInput = Body<"/api/v1/admin/auth/password", "put">;
 
 /** Permission names from the API contract. */
 export type Permission =
-  | "staff.manage"
   | "hosts.view"
   | "hosts.review"
   | "hosts.manage"
@@ -27,5 +26,10 @@ export type Permission =
   | "payouts.manage"
   | "queues.view"
   | "revenue.view"
+  | "otp.view"
+  | "otp.reveal"
+  | "users.view"
+  | "maintenance.view"
+  | "maintenance.manage"
   | "reference.view"
   | "reference.manage";

@@ -3,24 +3,35 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import {
-  BoxCubeIcon,
-  ChevronDownIcon,
-  GridIcon,
-  HorizontaLDots,
-  ListIcon,
-  PageIcon,
-  PieChartIcon,
-  TableIcon,
-  UserCircleIcon,
-} from "../icons";
+  LuCircleUser,
+  LuConstruction,
+  LuContactRound,
+  LuCreditCard,
+  LuLanguages,
+  LuListOrdered,
+  LuMessageSquareText,
+  LuPhoneCall,
+  LuShieldCheck,
+  LuTags,
+  LuTrendingUp,
+  LuUserRound,
+  LuUserRoundCog,
+  LuUsersRound,
+  LuUsers,
+  LuWallet,
+} from "react-icons/lu";
+import { ChevronDownIcon, HorizontaLDots } from "../icons";
 import { cn } from "../utils";
 import type { Permission } from "@/api/adminAuth/types";
-import { useCan } from "@/hooks/useCan";
+import Brand from "@/components/common/Brand";
+import { useCan, useLevel } from "@/hooks/useCan";
 
 type NavItem = {
   name: string;
   key?: string;
   permission?: Permission;
+  /** For access management: "admins" is the super admin only, "staff" is admins and the super admin. */
+  level?: "admins" | "staff";
   icon: React.ReactNode;
   path?: string;
   new?: boolean;
@@ -38,25 +49,43 @@ type NavItem = {
 // Only real Nebula admin screens. `permission` hides an entry from admins who lack it.
 const navItems: NavItem[] = [
   {
-    icon: <UserCircleIcon fontSize={24} />,
+    icon: <LuUsers size={24} />,
     name: "Hosts",
     path: "/hosts",
     permission: "hosts.view",
   },
   {
-    icon: <PageIcon fontSize={24} />,
+    icon: <LuContactRound size={24} />,
+    name: "Host directory",
+    path: "/host-directory",
+    permission: "hosts.view",
+  },
+  {
+    icon: <LuUserRound size={24} />,
+    name: "Users",
+    path: "/users",
+    permission: "users.view",
+  },
+  {
+    icon: <LuMessageSquareText size={24} />,
+    name: "OTP history",
+    path: "/otp-logs",
+    permission: "otp.view",
+  },
+  {
+    icon: <LuPhoneCall size={24} />,
     name: "Calls",
     path: "/calls",
     permission: "calls.view",
   },
   {
-    icon: <PieChartIcon fontSize={24} />,
+    icon: <LuTags size={24} />,
     name: "Call pricing",
     path: "/pricing",
     permission: "pricing.view",
   },
   {
-    icon: <PieChartIcon fontSize={24} />,
+    icon: <LuWallet size={24} />,
     name: "Payouts",
     permission: "payouts.view",
     subItems: [
@@ -66,7 +95,7 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <PieChartIcon fontSize={24} />,
+    icon: <LuTrendingUp size={24} />,
     name: "Revenue",
     permission: "revenue.view",
     subItems: [
@@ -77,31 +106,49 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <TableIcon fontSize={24} />,
+    icon: <LuConstruction size={24} />,
+    name: "Maintenance",
+    path: "/maintenance",
+    permission: "maintenance.view",
+  },
+  {
+    icon: <LuCreditCard size={24} />,
     name: "Recharge plans",
     path: "/plans",
     permission: "plans.view",
   },
   {
-    icon: <ListIcon fontSize={24} />,
+    icon: <LuLanguages size={24} />,
     name: "Reference data",
     path: "/reference",
     permission: "reference.view",
   },
   {
-    icon: <GridIcon fontSize={24} />,
-    name: "Staff",
-    path: "/staff",
-    permission: "staff.manage",
+    icon: <LuUserRoundCog size={24} />,
+    name: "Admins",
+    path: "/admins",
+    level: "admins",
   },
   {
-    icon: <BoxCubeIcon fontSize={24} />,
+    icon: <LuUsersRound size={24} />,
+    name: "Staff",
+    path: "/staff",
+    level: "staff",
+  },
+  {
+    icon: <LuShieldCheck size={24} />,
+    name: "Roles",
+    path: "/roles",
+    level: "staff",
+  },
+  {
+    icon: <LuListOrdered size={24} />,
     name: "Queues",
     path: "/queues",
     permission: "queues.view",
   },
   {
-    icon: <PageIcon fontSize={24} />,
+    icon: <LuCircleUser size={24} />,
     name: "My account",
     path: "/account",
   },
@@ -114,7 +161,12 @@ const AppSidebar: React.FC = () => {
     useSidebar();
   const { t } = useTranslation();
   const can = useCan();
-  const visibleNav = navItems.filter((n) => !n.permission || can(n.permission));
+  const level = useLevel();
+  const visibleNav = navItems.filter((n) => {
+    if (n.level === "admins") return level.canManageAdmins;
+    if (n.level === "staff") return level.canManageStaff;
+    return !n.permission || can(n.permission);
+  });
   const location = useLocation();
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: "main" | "others";
@@ -354,32 +406,8 @@ const AppSidebar: React.FC = () => {
           !isExpanded && !isHovered ? "xl:justify-center" : "justify-start",
         )}
       >
-        <Link to="/">
-          {isExpanded || isHovered || isMobileOpen ? (
-            <>
-              <img
-                className="dark:hidden"
-                src="/images/logo/logo.svg"
-                alt="Logo"
-                width={150}
-                height={40}
-              />
-              <img
-                className="hidden dark:block"
-                src="/images/logo/logo-dark.svg"
-                alt="Logo"
-                width={150}
-                height={40}
-              />
-            </>
-          ) : (
-            <img
-              src="/images/logo/logo-icon.svg"
-              alt="Logo"
-              width={32}
-              height={32}
-            />
-          )}
+        <Link to="/" aria-label="Nebula home">
+          {isExpanded || isHovered || isMobileOpen ? <Brand /> : <Brand variant="icon" size={36} />}
         </Link>
       </div>
 

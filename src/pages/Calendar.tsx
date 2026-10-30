@@ -9,8 +9,8 @@ export default function CalendarPage() {
   return (
     <div>
       <PageMeta
-        title="React.js Calendar Dashboard | TailAdmin - React.js Admin Dashboard Template"
-        description="This is React.js Calendar Dashboard page for TailAdmin - React.js Tailwind CSS Admin Dashboard Template"
+        title="React.js Calendar Dashboard | Nebula Admin"
+        description="This is React.js Calendar Dashboard page for Nebula Admin"
       />
       <PageBreadcrumb pageTitle="Calendar" />
       <Calendar />

@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useRevenueDaily } from "@/api/revenue/hooks";
 import type { TrendItem } from "@/api/revenue/types";
+import { SelectFilter } from "@/components/filters/FilterBits";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import { ExportButton, RefreshBar, RevenueAsync, Skeleton, TableSkeleton, cardShell, td, th } from "@/components/revenue/RevenueBits";
@@ -119,19 +120,15 @@ export default function RevenueTrendsPage() {
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="trend-metric" className="text-xs font-medium text-gray-500 dark:text-gray-400">Show</label>
-          <select
-            id="trend-metric"
-            className="h-10 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-            value={metric.key}
-            onChange={(e) => setParam("metric", e.target.value === "cashIn" ? undefined : e.target.value)}
-          >
-            {METRICS.map((m) => (
-              <option key={m.key} value={m.key}>{m.label}</option>
-            ))}
-          </select>
-        </div>
+        <SelectFilter
+          id="trend-metric"
+          label="Show"
+          value={metric.key}
+          allLabel={null}
+          options={METRICS.map((m) => ({ value: m.key, label: m.label }))}
+          onChange={(v) => setParam("metric", !v || v === "cashIn" ? undefined : v)}
+          className="w-56"
+        />
         {switched && (
           <p role="status" className="text-xs text-gray-500 dark:text-gray-400">
             A by-day view is limited to 366 days, so this longer range is shown by week.

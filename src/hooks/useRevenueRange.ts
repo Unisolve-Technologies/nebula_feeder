@@ -46,9 +46,6 @@ export function useRevenueRange() {
     });
   };
 
-  /** Opens the custom pickers on the range that is showing now. */
-  const startCustom = () => setCustom(range.from, range.to);
-
   const rangeError = validateRange(from, to);
 
   return {
@@ -56,6 +53,6 @@ export function useRevenueRange() {
     range,
     rangeError,
     /** Spread into <RevenueHeader />. */
-    controlProps: { preset, range, rangeError, onPreset: setPreset, onCustom: setCustom, onStartCustom: startCustom },
+    controlProps: { preset, range, rangeError, onPreset: setPreset, onCustom: setCustom },
   };
 }

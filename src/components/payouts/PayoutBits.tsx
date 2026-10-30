@@ -29,7 +29,7 @@ export function InfoTip({ text }: { text: string }) {
 }
 
 /** A host name that opens that host's payout page. */
-export function HostLink({ hostId, name, phone }: { hostId: string; name: string | null; phone: string }) {
+export function HostLink({ hostId, name, phone }: { hostId: string; name: string | null; phone: string | null }) {
   return (
     <div className="min-w-40">
       <Link

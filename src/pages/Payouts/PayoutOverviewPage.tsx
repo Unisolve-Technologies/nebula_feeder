@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import { useOverview } from "@/api/payouts/hooks";
+import DatePicker from "@/components/filters/DatePicker";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import { HostLink, InfoTip, LoadMore, Money, StatCard } from "@/components/payouts/PayoutBits";
@@ -46,19 +47,7 @@ export default function PayoutOverviewPage() {
             </p>
           </div>
           <div className="flex items-end gap-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="payout-to" className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                Count up to
-              </label>
-              <input
-                id="payout-to"
-                type="date"
-                max={yesterdayIst()}
-                value={requestedTo ?? ""}
-                onChange={(e) => setTo(e.target.value)}
-                className="h-10 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-              />
-            </div>
+            <DatePicker id="payout-to" label="Count up to" value={requestedTo} max={yesterdayIst()} placeholder="Yesterday" onChange={(day) => setTo(day ?? "")} />
             {requestedTo && (
               <Button type="button" size="sm" variant="outline" className="!px-3 !py-2.5" onClick={() => setTo("")}>
                 Use yesterday

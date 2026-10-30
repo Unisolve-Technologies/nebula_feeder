@@ -31,7 +31,7 @@ export interface PerformanceDay {
 export interface HostPerformanceDay extends PerformanceDay {
   hostId: string;
   hostName: string | null;
-  hostPhone: string;
+  hostPhone: string | null;
 }
 
 export type BlockedReason = "HOST_SUSPENDED" | "NOTHING_TO_PAY" | "NOT_POSITIVE";
@@ -39,7 +39,7 @@ export type BlockedReason = "HOST_SUSPENDED" | "NOTHING_TO_PAY" | "NOT_POSITIVE"
 export interface OverviewItem {
   hostId: string;
   hostName: string | null;
-  hostPhone: string;
+  hostPhone: string | null;
   isSuspended: boolean;
   unpaidDays: number;
   firstUnpaidDate: string;
@@ -61,7 +61,7 @@ export interface OverviewPage {
 export interface PayoutPreview {
   hostId: string;
   hostName: string | null;
-  hostPhone: string;
+  hostPhone: string | null;
   isSuspended: boolean;
   balance: number;
   from: string | null;
@@ -156,7 +156,7 @@ export interface HistoryItem {
   id: string;
   hostId: string;
   hostName: string | null;
-  hostPhone: string;
+  hostPhone: string | null;
   adminId: string | null;
   from: string;
   to: string;
