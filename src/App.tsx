@@ -4,7 +4,7 @@ import {
   BrowserRouter as Router,
   Routes,
 } from "react-router";
-import { GuestOnly, HomeRedirect, RequireAdmin, RequireLevel } from "./components/auth/AdminRoutes";
+import { GuestOnly, RequireAdmin, RequireLevel } from "./components/auth/AdminRoutes";
 import RequirePermission from "./components/auth/RequirePermission";
 import Toaster from "./components/common/Toaster";
 import { ScrollToTop } from "./components/common/ScrollToTop";
@@ -40,6 +40,9 @@ import PricingPage from "./pages/Pricing/PricingPage";
 import AdminProfilePage from "./pages/Profile/AdminProfilePage";
 import QueuesPage from "./pages/Queues/QueuesPage";
 import ReferenceData from "./pages/Reference/ReferenceData";
+import ComplaintDetailPage from "./pages/Complaints/ComplaintDetailPage";
+import ComplaintsPage from "./pages/Complaints/ComplaintsPage";
+import AdminDashboard from "./pages/Dashboard/AdminDashboard";
 import ResetDataPage from "./pages/ResetData/ResetDataPage";
 import AdminsPage from "./pages/Admins/AdminsPage";
 import RolesPage from "./pages/Roles/RolesPage";
@@ -70,7 +73,7 @@ export default function App() {
               </RequireAdmin>
             }
           >
-            <Route index element={<HomeRedirect />} />
+            <Route index element={<AdminDashboard />} />
 
             {/* Nebula admin screens. The server enforces permissions too. */}
             <Route path="/hosts" element={<RequirePermission permission="hosts.view"><HostList /></RequirePermission>} />
@@ -83,6 +86,8 @@ export default function App() {
             <Route path="/host-directory" element={<RequirePermission permission="hosts.view"><HostDirectoryPage /></RequirePermission>} />
             <Route path="/users" element={<RequirePermission permission="users.view"><UsersPage /></RequirePermission>} />
             <Route path="/otp-logs" element={<RequirePermission permission="otp.view"><OtpHistoryPage /></RequirePermission>} />
+            <Route path="/complaints" element={<RequirePermission permission="complaints.view"><ComplaintsPage /></RequirePermission>} />
+            <Route path="/complaints/:id" element={<RequirePermission permission="complaints.view"><ComplaintDetailPage /></RequirePermission>} />
             <Route path="/maintenance" element={<RequirePermission permission="maintenance.view"><MaintenancePage /></RequirePermission>} />
             <Route path="/revenue" element={<RequirePermission permission="revenue.view"><RevenueOverviewPage /></RequirePermission>} />
             <Route path="/revenue/trends" element={<RequirePermission permission="revenue.view"><RevenueTrendsPage /></RequirePermission>} />

@@ -29,6 +29,8 @@ export type Permission =
   | "otp.view"
   | "otp.reveal"
   | "users.view"
+  | "complaints.view"
+  | "complaints.manage"
   | "maintenance.view"
   | "maintenance.manage"
   | "reference.view"

@@ -2801,6 +2801,135 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/user/complaints/reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reasons a user can pick when complaining about a host */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reasons with the text to show */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ComplaintReasonsResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The user's own complaints, newest first
+         * @description Each has a `status`: `received` (waiting for an admin) or `reviewed`. The decision itself is never shown. Cursor pagination.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of complaints */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyComplaintsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        /**
+         * Complain about the host of a call
+         * @description The user picks one of THEIR OWN calls that is over (and not older than 7 days) and a reason: `misbehavior`, `personal_details`, `not_answering`, `inappropriate_content` or `other`. `details` is the user's own words (up to 500 characters, at least 5 for `other`). One complaint per call: sending it again returns the complaint already made. An admin reviews it; the user is never told what was decided, only that it was reviewed. Limited to 10 per day per user. 404 for a call that is not theirs, 409 `CALL_NOT_FINISHED` or `COMPLAINT_WINDOW_PASSED`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateComplaintRequest"];
+                };
+            };
+            responses: {
+                /** @description The complaint */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyComplaintResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Call not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description CALL_NOT_FINISHED or COMPLAINT_WINDOW_PASSED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/agora": {
         parameters: {
             query?: never;
@@ -5763,6 +5892,288 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The headline numbers, for today and this month
+         * @description Any logged-in admin or staff member may call it; each section appears only if the account holds its permission, so someone with none gets `sections: []`. `users` needs `users.view`, `hosts` needs `hosts.view`, `calls` needs `calls.view`, `revenue` needs `revenue.view`, `payouts` needs `payouts.view`. "Today" and "this month" are Indian time (`today`, `monthStart` say which days). Money is rupees. Hosts online / busy / offline are live (about 45 seconds fresh). `calls` count calls that started in the period; `answered` means talked on and billed. Cash in is what users paid for recharges, platform earnings what the platform kept from billed calls, and bonuses are free credit and not revenue. Limited to 60 per minute per account.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The dashboard */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Complaints users made about hosts, newest first
+         * @description Requires `complaints.view`. Each row shows the complaint (reason, the user's own words), who complained, the host (with how many complaints that host has had in all, and whether they are already suspended) and the call it is about. Filter by `status` (`open` is the queue to work through), `reason`, `hostId`, `complainantId`, a search `q` (host nick name, customer code, or part of either phone) and Indian-day `from` / `to`. Cursor pagination.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "open" | "reviewed";
+                    reason?: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+                    hostId?: string;
+                    complainantId?: string;
+                    q?: string;
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of complaints */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminComplaintsPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One complaint, with the other complaints about the same host
+         * @description Requires `complaints.view`. `otherComplaintsAboutHost` is the latest 10, to judge whether there is a pattern.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The complaint */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminComplaintDetailResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a complaint (not valid)
+         * @description Requires `complaints.manage`. A note (3 to 500 characters) is required and is kept with the decision and in the audit log. The complaint becomes `reviewed` with outcome `dismissed`. The user who complained gets a short push that it was reviewed (never what was decided); the host is told nothing. 409 `ALREADY_REVIEWED` if someone decided it first.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ComplaintDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description The complaint, now reviewed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminComplaintDetailResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description ALREADY_REVIEWED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{id}/suspend-host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend the host the complaint is about
+         * @description Requires `complaints.manage` AND the Hosts module (`hosts.manage`). Works like suspending from the host screen: the host goes offline at once, cannot take calls, and is told their account is suspended. The note (3 to 500 characters) is stored with the complaint and passed to the suspension as its reason. The complaint becomes `reviewed` with outcome `host_suspended`, and the user who complained gets the same short "reviewed" push. If the host is already suspended the complaint is just closed. 409 `ALREADY_REVIEWED`, or `HOST_UNAVAILABLE` when that person is not an active host any more (dismiss instead). Undo a suspension from the host screen.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ComplaintDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description The complaint, now reviewed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminComplaintDetailResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description ALREADY_REVIEWED or HOST_UNAVAILABLE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/calls": {
         parameters: {
             query?: never;
@@ -7241,6 +7652,300 @@ export interface components {
                 notes: string[];
                 /** @description After a reset: how many Redis keys (codes, rate limits, online markers...) were removed */
                 redisKeysRemoved: number | null;
+            };
+            error: null;
+        };
+        DashboardResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                generatedAt: string;
+                /**
+                 * Format: date
+                 * @description Indian today
+                 */
+                today: string;
+                /**
+                 * Format: date
+                 * @description First day of this Indian month
+                 */
+                monthStart: string;
+                /** @description The sections included; the others are left out because the account lacks the permission */
+                sections: ("users" | "hosts" | "calls" | "revenue" | "payouts")[];
+                users?: {
+                    total: number;
+                    active: number;
+                    blocked: number;
+                    suspended: number;
+                    newToday: number;
+                    newThisMonth: number;
+                };
+                hosts?: {
+                    approved: number;
+                    /** @description Right now: free for a call */
+                    online: number;
+                    /** @description Right now: in a call */
+                    busy: number;
+                    offline: number;
+                    suspended: number;
+                    pendingApplications: number;
+                    approvedToday: number;
+                };
+                calls?: {
+                    today: {
+                        /** @description Calls that started in the period */
+                        calls: number;
+                        /** @description Talked on and billed */
+                        answered: number;
+                        /** @description Nobody answered */
+                        missed: number;
+                        talkMinutes: number;
+                    };
+                    thisMonth: {
+                        /** @description Calls that started in the period */
+                        calls: number;
+                        /** @description Talked on and billed */
+                        answered: number;
+                        /** @description Nobody answered */
+                        missed: number;
+                        talkMinutes: number;
+                    };
+                    /** @description Open right now */
+                    liveNow: number;
+                };
+                revenue?: {
+                    today: {
+                        /** @description Rupees users paid for recharges */
+                        cashIn: number;
+                        /** @description Rupees the platform kept from billed calls */
+                        platformEarnings: number;
+                        /** @description Rupees hosts earned from calls */
+                        hostShare: number;
+                        /** @description Rupees callers paid for calls */
+                        userPaid: number;
+                        /** @description Free credit given; not revenue */
+                        bonusesGiven: number;
+                    };
+                    thisMonth: {
+                        /** @description Rupees users paid for recharges */
+                        cashIn: number;
+                        /** @description Rupees the platform kept from billed calls */
+                        platformEarnings: number;
+                        /** @description Rupees hosts earned from calls */
+                        hostShare: number;
+                        /** @description Rupees callers paid for calls */
+                        userPaid: number;
+                        /** @description Free credit given; not revenue */
+                        bonusesGiven: number;
+                    };
+                    wallets: {
+                        balance: number;
+                        unusedRecharge: number;
+                    };
+                    /** @description False when wallets do not add up to recharges, bonuses and call charges */
+                    walletsReconcile: boolean;
+                };
+                payouts?: {
+                    owed: {
+                        hosts: number;
+                        /** @description Rupees owed in cash for days up to yesterday */
+                        amount: number;
+                        /** Format: date */
+                        throughDay: string;
+                    };
+                    thisMonth: {
+                        paid: number;
+                        reversed: number;
+                        net: number;
+                    };
+                };
+            };
+            error: null;
+        };
+        ComplaintReasonsResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** @enum {unknown} */
+                    key: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+                    label: string;
+                }[];
+            };
+            error: null;
+        };
+        MyComplaintResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                callId: string;
+                /** Format: uuid */
+                hostId: string;
+                /** @description The host's public name */
+                hostName: string | null;
+                /** @enum {unknown} */
+                reason: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+                reasonLabel: string;
+                details: string | null;
+                /**
+                 * @description received = waiting for an admin; the decision itself is never shown
+                 * @enum {unknown}
+                 */
+                status: "received" | "reviewed";
+                createdAt: string;
+                reviewedAt: string | null;
+            };
+            error: null;
+        };
+        MyComplaintsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    callId: string;
+                    /** Format: uuid */
+                    hostId: string;
+                    /** @description The host's public name */
+                    hostName: string | null;
+                    /** @enum {unknown} */
+                    reason: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+                    reasonLabel: string;
+                    details: string | null;
+                    /**
+                     * @description received = waiting for an admin; the decision itself is never shown
+                     * @enum {unknown}
+                     */
+                    status: "received" | "reviewed";
+                    createdAt: string;
+                    reviewedAt: string | null;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        AdminComplaintsPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    status: "open" | "reviewed";
+                    /** @enum {unknown} */
+                    outcome: "dismissed" | "host_suspended" | null;
+                    /** @enum {unknown} */
+                    reason: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+                    reasonLabel: string;
+                    /** @description The user's own words */
+                    details: string | null;
+                    adminNote: string | null;
+                    createdAt: string;
+                    reviewedAt: string | null;
+                    /** Format: uuid */
+                    reviewedBy: string | null;
+                    complainant: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string | null;
+                        customerCode: string;
+                        phone: string;
+                    };
+                    host: {
+                        /** Format: uuid */
+                        id: string;
+                        nickName: string | null;
+                        name: string;
+                        phone: string;
+                        isSuspended: boolean;
+                        isApproved: boolean;
+                        /** @description Every complaint ever made about this host, this one included */
+                        totalComplaints: number;
+                    };
+                    call: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {unknown} */
+                        type: "audio" | "video";
+                        status: string;
+                        billedSeconds: number | null;
+                        endReason: string | null;
+                        startedAt: string | null;
+                        endedAt: string | null;
+                    };
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        AdminComplaintDetailResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {unknown} */
+                status: "open" | "reviewed";
+                /** @enum {unknown} */
+                outcome: "dismissed" | "host_suspended" | null;
+                /** @enum {unknown} */
+                reason: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+                reasonLabel: string;
+                /** @description The user's own words */
+                details: string | null;
+                adminNote: string | null;
+                createdAt: string;
+                reviewedAt: string | null;
+                /** Format: uuid */
+                reviewedBy: string | null;
+                complainant: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string | null;
+                    customerCode: string;
+                    phone: string;
+                };
+                host: {
+                    /** Format: uuid */
+                    id: string;
+                    nickName: string | null;
+                    name: string;
+                    phone: string;
+                    isSuspended: boolean;
+                    isApproved: boolean;
+                    /** @description Every complaint ever made about this host, this one included */
+                    totalComplaints: number;
+                };
+                call: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    type: "audio" | "video";
+                    status: string;
+                    billedSeconds: number | null;
+                    endReason: string | null;
+                    startedAt: string | null;
+                    endedAt: string | null;
+                };
+                /** @description The latest 10 other complaints about the same host, newest first */
+                otherComplaintsAboutHost: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    reason: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+                    reasonLabel: string;
+                    status: string;
+                    outcome: string | null;
+                    createdAt: string;
+                }[];
             };
             error: null;
         };
@@ -9442,25 +10147,35 @@ export interface components {
             email: string;
             name: string;
             password: string;
-            modules: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "reference" | "queues")[];
+            modules: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "complaints" | "reference" | "queues")[];
         };
         ResetDataRequest: {
             /** @constant */
             confirm: "RESET ALL DATA";
         };
+        CreateComplaintRequest: {
+            /** Format: uuid */
+            callId: string;
+            /** @enum {string} */
+            reason: "misbehavior" | "personal_details" | "not_answering" | "inappropriate_content" | "other";
+            details?: string;
+        };
+        ComplaintDecisionRequest: {
+            note: string;
+        };
         UpdateAdminRequest: {
             name?: string;
-            modules?: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "reference" | "queues")[];
+            modules?: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "complaints" | "reference" | "queues")[];
         };
         CreateRoleRequest: {
             name: string;
             description?: string;
-            permissions: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
+            permissions: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "complaints.view" | "complaints.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
         };
         UpdateRoleRequest: {
             name?: string;
             description?: string | null;
-            permissions?: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
+            permissions?: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "complaints.view" | "complaints.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
         };
         StaffStatusRequest: {
             /** @enum {string} */

@@ -77,7 +77,8 @@ test("results do not depend on the browser's time zone", () => {
     ).trim();
     expect(out, `TZ=${TZ}`).toBe("01 Nov 2026, 6:00 PM IST|2026-11-01T18:00|2026-11-01T18:00");
   }
-});
+  // Five Node processes are started one after another, which can pass 5 seconds on a busy machine.
+}, 30_000);
 
 test("offer status follows the rules and the current IST time", () => {
   const now = Date.parse("2026-11-10T12:00:00+05:30");

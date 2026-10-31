@@ -8,8 +8,10 @@ import {
   LuContactRound,
   LuCreditCard,
   LuLanguages,
+  LuLayoutDashboard,
   LuListOrdered,
   LuMessageSquareText,
+  LuMessageSquareWarning,
   LuPhoneCall,
   LuRotateCcw,
   LuShieldCheck,
@@ -25,12 +27,15 @@ import { ChevronDownIcon, HorizontaLDots } from "../icons";
 import { cn } from "../utils";
 import type { Permission } from "@/api/adminAuth/types";
 import Brand from "@/components/common/Brand";
+import { useOpenComplaintCount } from "@/api/complaints/hooks";
 import { useCan, useLevel } from "@/hooks/useCan";
 
 type NavItem = {
   name: string;
   key?: string;
   permission?: Permission;
+  /** A count shown beside the name (the open complaints). */
+  badge?: "complaints";
   /** For access management: "admins" is the super admin only, "staff" is admins and the super admin. */
   level?: "admins" | "staff";
   icon: React.ReactNode;
@@ -50,6 +55,11 @@ type NavItem = {
 // Only real Nebula admin screens. `permission` hides an entry from admins who lack it.
 const navItems: NavItem[] = [
   {
+    icon: <LuLayoutDashboard size={24} />,
+    name: "Dashboard",
+    path: "/",
+  },
+  {
     icon: <LuUsers size={24} />,
     name: "Hosts",
     path: "/hosts",
@@ -66,6 +76,13 @@ const navItems: NavItem[] = [
     name: "Users",
     path: "/users",
     permission: "users.view",
+  },
+  {
+    icon: <LuMessageSquareWarning size={24} />,
+    name: "Complaints",
+    path: "/complaints",
+    permission: "complaints.view",
+    badge: "complaints",
   },
   {
     icon: <LuMessageSquareText size={24} />,
@@ -169,6 +186,8 @@ const AppSidebar: React.FC = () => {
   const { t } = useTranslation();
   const can = useCan();
   const level = useLevel();
+  // Read once when the menu opens; the complaints screens refresh it. It is not refreshed on a timer.
+  const complaintBadge = useOpenComplaintCount(can("complaints.view")).data;
   const visibleNav = navItems.filter((n) => {
     if (n.level === "admins") return level.canManageAdmins;
     if (n.level === "staff") return level.canManageStaff;
@@ -327,6 +346,14 @@ const AppSidebar: React.FC = () => {
                 {(isExpanded || isHovered || isMobileOpen) && (
                   <span className="menu-item-text">
                     {nav.key ? t(`sidebar.items.${nav.key}`) : nav.name}
+                  </span>
+                )}
+                {(isExpanded || isHovered || isMobileOpen) && nav.badge === "complaints" && complaintBadge && (
+                  <span
+                    className="ms-auto rounded-full bg-error-500 px-2 py-0.5 text-xs font-medium text-white tabular-nums"
+                    aria-label={`${complaintBadge} open complaints`}
+                  >
+                    {complaintBadge}
                   </span>
                 )}
               </Link>
