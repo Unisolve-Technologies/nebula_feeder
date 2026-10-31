@@ -11,6 +11,7 @@ import {
   LuListOrdered,
   LuMessageSquareText,
   LuPhoneCall,
+  LuRotateCcw,
   LuShieldCheck,
   LuTags,
   LuTrendingUp,
@@ -140,6 +141,12 @@ const navItems: NavItem[] = [
     name: "Roles",
     path: "/roles",
     level: "staff",
+  },
+  {
+    icon: <LuRotateCcw size={24} />,
+    name: "Reset all data",
+    path: "/reset-data",
+    level: "admins",
   },
   {
     icon: <LuListOrdered size={24} />,

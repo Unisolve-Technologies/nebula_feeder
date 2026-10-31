@@ -55,7 +55,14 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={loading || !canConfirm}
           >
-            {loading ? "Working…" : confirmLabel}
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Working…
+              </span>
+            ) : (
+              confirmLabel
+            )}
           </Button>
         </div>
       </div>

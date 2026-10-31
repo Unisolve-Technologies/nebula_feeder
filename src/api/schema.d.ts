@@ -3654,6 +3654,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/test-data/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a reset would delete (changes nothing)
+         * @description Super admin only. How many rows of each kind a reset would delete, how much money is in wallets, whether any call is still open, and what always stays. `allowed` is false in production.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResetSummaryResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Reset the app to a fresh start (test environments only)
+         * @description Super admin only, and refused in production (403 `RESET_DISABLED_IN_PRODUCTION`). The body must contain `confirm` set to exactly `RESET ALL DATA`. Permanently deletes everything the app created: users and their logins, hosts and their KYC, wallets and wallet history, recharge orders, sign-up bonuses, calls and their timelines, host earnings and payouts, OTP history and statistics, plus the matching Redis state (login codes, rate limits, online / busy markers). Admins, staff, roles and modules, recharge plans (claim counters reset to zero), languages, states and districts, call prices, settings, maintenance switches and the audit log stay. Files already uploaded to storage are not deleted. Calls that are still open are deleted too (`warning` says so in the preview). One transaction, so it is all or nothing; audited. Limited to 5 per hour.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResetDataRequest"];
+                };
+            };
+            responses: {
+                /** @description What was deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResetSummaryResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/staff": {
         parameters: {
             query?: never;
@@ -7142,6 +7214,36 @@ export interface components {
             };
             error: null;
         };
+        ResetSummaryResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @description False in production */
+                allowed: boolean;
+                /** @enum {unknown} */
+                blockedReason: "PRODUCTION" | null;
+                environment: string;
+                /** @description Something to read first, e.g. calls that are still open and will be cut off */
+                warning: string | null;
+                liveCalls: number;
+                /** @description Rupees in wallets right now; they disappear */
+                moneyInWallets: number;
+                /** @description What is deleted (after a reset: what was deleted), in display order */
+                willDelete: {
+                    key: string;
+                    label: string;
+                    count: number;
+                }[];
+                /** @description All rows together */
+                total: number;
+                /** @description What always stays */
+                keeps: string[];
+                notes: string[];
+                /** @description After a reset: how many Redis keys (codes, rate limits, online markers...) were removed */
+                redisKeysRemoved: number | null;
+            };
+            error: null;
+        };
         AdminAccountResponse: {
             /** @constant */
             success: true;
@@ -9341,6 +9443,10 @@ export interface components {
             name: string;
             password: string;
             modules: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "reference" | "queues")[];
+        };
+        ResetDataRequest: {
+            /** @constant */
+            confirm: "RESET ALL DATA";
         };
         UpdateAdminRequest: {
             name?: string;

@@ -40,6 +40,7 @@ import PricingPage from "./pages/Pricing/PricingPage";
 import AdminProfilePage from "./pages/Profile/AdminProfilePage";
 import QueuesPage from "./pages/Queues/QueuesPage";
 import ReferenceData from "./pages/Reference/ReferenceData";
+import ResetDataPage from "./pages/ResetData/ResetDataPage";
 import AdminsPage from "./pages/Admins/AdminsPage";
 import RolesPage from "./pages/Roles/RolesPage";
 import StaffPage from "./pages/Staff/StaffPage";
@@ -94,6 +95,7 @@ export default function App() {
             <Route path="/payouts/hosts/:hostId"element={<RequirePermission permission="payouts.view"><HostPayoutPage /></RequirePermission>} />
             <Route path="/calls" element={<RequirePermission permission="calls.view"><CallsPage /></RequirePermission>} />
             <Route path="/pricing" element={<RequirePermission permission="pricing.view"><PricingPage /></RequirePermission>} />
+            <Route path="/reset-data" element={<RequireLevel allow="admins"><ResetDataPage /></RequireLevel>} />
             <Route path="/admins" element={<RequireLevel allow="admins"><AdminsPage /></RequireLevel>} />
             <Route path="/staff" element={<RequireLevel allow="staff"><StaffPage /></RequireLevel>} />
             <Route path="/roles" element={<RequireLevel allow="staff"><RolesPage /></RequireLevel>} />
