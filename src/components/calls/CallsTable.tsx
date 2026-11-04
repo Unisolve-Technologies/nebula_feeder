@@ -8,10 +8,6 @@ import { CallTypeLabel, EndedByChip, LiveDot, NetworkIssueBadge, StatusChip } fr
 const th =
   "px-4 py-3 text-start text-theme-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400";
 const td = "px-4 py-3 align-top text-theme-sm text-gray-700 dark:text-gray-300";
-// Date stays at the start and "How it ended" at the end while the table scrolls sideways.
-const stickyStart = "sticky start-0 z-1 bg-white dark:bg-gray-900";
-const stickyEnd = "sticky end-0 z-1 bg-white dark:bg-gray-900";
-
 const dash = <span className="text-gray-400">-</span>;
 const money = (v: number | null) => (v === null ? dash : formatRupees(v));
 
@@ -35,14 +31,14 @@ interface CallsTableProps {
 
 export default function CallsTable({ calls, onOpen }: CallsTableProps) {
   return (
-    <div className="max-w-full overflow-x-auto">
+    <div className="custom-scrollbar max-w-full overflow-x-auto">
       <table className="w-full min-w-[1400px]">
         <caption className="sr-only">Call history</caption>
         <thead className="border-b border-gray-100 dark:border-white/5">
           <tr>
-            <th scope="col" className={cn(th, stickyStart)}>Date &amp; time</th>
-            <th scope="col" className={th}>From (caller)</th>
-            <th scope="col" className={th}>To (host)</th>
+            <th scope="col" className={cn(th, "min-w-44")}>Date &amp; time</th>
+            <th scope="col" className={cn(th, "min-w-44")}>From (caller)</th>
+            <th scope="col" className={cn(th, "min-w-44")}>To (host)</th>
             <th scope="col" className={th}>Type</th>
             <th scope="col" className={th}>Start time</th>
             <th scope="col" className={th}>End time</th>
@@ -50,7 +46,7 @@ export default function CallsTable({ calls, onOpen }: CallsTableProps) {
             <th scope="col" className={th}>User paid</th>
             <th scope="col" className={th}>Host earned</th>
             <th scope="col" className={th}>Admin profit</th>
-            <th scope="col" className={cn(th, stickyEnd)}>How it ended</th>
+            <th scope="col" className={cn(th, "min-w-56")}>How it ended</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 dark:divide-white/5">
@@ -62,7 +58,7 @@ export default function CallsTable({ calls, onOpen }: CallsTableProps) {
                 onClick={() => onOpen(c.id)}
                 className="cursor-pointer hover:bg-gray-50 dark:hover:bg-white/3"
               >
-                <td className={cn(td, stickyStart, "whitespace-nowrap")}>
+                <td className={cn(td, "whitespace-nowrap")}>
                   <button
                     type="button"
                     className="text-start font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400"
@@ -98,16 +94,16 @@ export default function CallsTable({ calls, onOpen }: CallsTableProps) {
                     dash
                   ) : (
                     <>
-                      {formatDuration(c.durationSeconds)}{" "}
-                      <span className="text-xs text-gray-500">{billedLabel(c.billedMinutes)}</span>
+                      <span className="tabular-nums">{formatDuration(c.durationSeconds)}</span>{" "}
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{billedLabel(c.billedMinutes)}</span>
                     </>
                   )}
                 </td>
-                <td className={td}>{money(c.userPaid)}</td>
-                <td className={td}>{money(c.hostEarned)}</td>
-                <td className={td}>{money(c.adminProfit)}</td>
-                <td className={cn(td, stickyEnd)}>
-                  <div className="flex min-w-52 flex-col items-start gap-1.5">
+                <td className={cn(td, "whitespace-nowrap font-medium tabular-nums text-gray-800 dark:text-white/90")}>{money(c.userPaid)}</td>
+                <td className={cn(td, "whitespace-nowrap font-medium tabular-nums text-gray-800 dark:text-white/90")}>{money(c.hostEarned)}</td>
+                <td className={cn(td, "whitespace-nowrap font-medium tabular-nums text-gray-800 dark:text-white/90")}>{money(c.adminProfit)}</td>
+                <td className={td}>
+                  <div className="flex min-w-56 flex-col items-start gap-1.5">
                     <div className="flex flex-wrap gap-1.5">
                       <StatusChip status={c.status} />
                       <EndedByChip endedBy={c.endedBy} />

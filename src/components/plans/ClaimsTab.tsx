@@ -98,25 +98,11 @@ export default function ClaimsTab({ planId }: { planId: string }) {
             No loaded buyer matches your search.{claims.hasNextPage ? " Load more to search further." : ""}
           </p>
         ) : (
-          <ReferenceTable headers={["User", "Customer code", "Phone", "User id", "Paid", "Credit", "Date (IST)"]}>
+          <ReferenceTable headers={["User code", "Phone", "Paid", "Credit", "Date (IST)"]}>
             {shown.map((c) => (
               <TableRow key={c.claimId}>
-                <TableCell className={`${cellClass} font-medium`}>{c.userName ?? "—"}</TableCell>
-                <TableCell className={cellClass}>{c.customerCode}</TableCell>
+                <TableCell className={`${cellClass} font-medium`}>{c.customerCode}</TableCell>
                 <TableCell className={cellClass}>{c.phone}</TableCell>
-                <TableCell className={cellClass}>
-                  <span className="inline-flex items-center gap-2">
-                    <code className="text-xs">{c.userId.slice(0, 8)}…</code>
-                    <button
-                      type="button"
-                      className="text-xs text-brand-500 hover:text-brand-600 dark:text-brand-400"
-                      aria-label={`Copy user id of ${c.userName ?? c.customerCode}`}
-                      onClick={async () => say((await copy(c.userId)) ? "Copied user id" : "Could not copy")}
-                    >
-                      Copy
-                    </button>
-                  </span>
-                </TableCell>
                 <TableCell className={cellClass}>{formatPlanRupees(c.amountPaid)}</TableCell>
                 <TableCell className={cellClass}>{formatPlanRupees(c.creditAmount)}</TableCell>
                 <TableCell className={cellClass}>{formatIstDateTime(c.claimedAt)}</TableCell>

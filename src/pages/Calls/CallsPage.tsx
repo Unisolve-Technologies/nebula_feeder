@@ -53,7 +53,7 @@ function History({ onOpen }: { onOpen: (id: string) => void }) {
           emptyMessage="No calls match these filters"
           onRetry={() => calls.refetch()}
         >
-          <div className={cn("transition", calls.isPlaceholderData && "opacity-60")} aria-busy={calls.isFetching}>
+          <div className={cn("min-w-0 transition", calls.isPlaceholderData && "opacity-60")} aria-busy={calls.isFetching}>
             {calls.isError && (
               <p role="alert" className="px-5 pb-2 text-sm text-warning-600 dark:text-orange-400">
                 {describeError(calls.error, "Couldn't refresh.").message} Showing the last loaded calls.
@@ -122,7 +122,7 @@ export default function CallsPage() {
     <>
       <PageMeta title="Calls | Nebula Admin" description="Call history, totals and call details." />
       <PageBreadcrumb pageTitle="Calls" />
-      <div className="rounded-2xl border border-gray-200 bg-white pb-4 dark:border-gray-800 dark:bg-white/3">
+      <div className="min-w-0 rounded-2xl border border-gray-200 bg-white pb-4 dark:border-gray-800 dark:bg-white/3">
         <div role="tablist" aria-label="Calls" className="mb-4 flex gap-1 border-b border-gray-200 px-5 pt-3 dark:border-gray-800">
           {TABS.map((t) => (
             <button
@@ -142,7 +142,7 @@ export default function CallsPage() {
             </button>
           ))}
         </div>
-        <div role="tabpanel">{tab === "live" ? <LiveCalls onOpen={open} /> : <History onOpen={open} />}</div>
+        <div role="tabpanel" className="min-w-0">{tab === "live" ? <LiveCalls onOpen={open} /> : <History onOpen={open} />}</div>
       </div>
       {openId && <CallDrawer key={openId} callId={openId} onClose={close} />}
     </>
