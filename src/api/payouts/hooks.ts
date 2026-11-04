@@ -6,9 +6,14 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { ApiError } from "@/lib/http";
-import { validateDayRange } from "@/lib/payouts";
+import { saveBlob } from "@/lib/download";
+import { describeExportError, exportFallbackName } from "@/lib/bulkPay";
+import { filenameFromDisposition } from "@/lib/revenue";
+import { toast } from "@/lib/toast";
+import { validateDayRange, yesterdayIst } from "@/lib/payouts";
 import { payoutsApi } from "./api";
 import type { AdjustmentBody, HistoryFilters, PayBody, PerformanceFilters, ReverseBody } from "./types";
+import type { BulkBody } from "@/lib/bulkPay";
 
 export const payoutKeys = {
   all: ["payouts"] as const,
@@ -118,3 +123,28 @@ export const useAdjustHost =(hostId: string) => {
     onSettled: refetch,
   });
 };
+
+/**
+ * Pays many hosts. The caller supplies the Idempotency-Key, created when the dialog opened, and reuses
+ * it for a retry of the same run. Every list that shows payouts reloads when it settles.
+ */
+export const useBulkPay = () => {
+  const refetch = useRefetchPayouts();
+  return useMutation({
+    mutationFn: ({ body, key }: { body: BulkBody; key: string }) => payoutsApi.bulkPay(body, key),
+    onSettled: refetch,
+  });
+};
+
+/** Downloads the Excel file of who is owed what. The button is disabled while it runs. */
+export const useExportOwed = () =>
+  useMutation({
+    mutationFn: async (to: string | undefined) => {
+      const { blob, disposition } = await payoutsApi.exportOwed(to);
+      const filename = filenameFromDisposition(disposition, exportFallbackName(to ?? yesterdayIst()));
+      saveBlob(blob, filename);
+      return filename;
+    },
+    onSuccess: (filename) => toast(`Downloaded ${filename}`),
+    onError: (e) => toast(describeExportError(e), "error"),
+  });

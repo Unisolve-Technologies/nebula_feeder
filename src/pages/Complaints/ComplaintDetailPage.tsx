@@ -12,6 +12,7 @@ import { cardShell } from "@/components/revenue/RevenueBits";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { useCan } from "@/hooks/useCan";
+import { blocksLink } from "@/lib/hostBlocks";
 import { NO_COMPLAINT_ACCESS, NOTIFY_TEXT, SUSPEND_NEEDS_HOSTS, durationText, endReasonText, outcomeLabel, type DecisionFailure } from "@/lib/complaints";
 import { formatIstDateTime } from "@/lib/ist";
 import { ApiError } from "@/lib/http";
@@ -197,6 +198,11 @@ export default function ComplaintDetailPage() {
                       <Link to={`/complaints?status=all&complainantId=${c.complainant.id}`} className="text-brand-500 hover:text-brand-600 dark:text-brand-400">
                         Other complaints by this person
                       </Link>
+                      {can("blocks.view") && (
+                        <Link to={blocksLink({ hostId: c.host.id, userId: c.complainant.id })} className="text-brand-500 hover:text-brand-600 dark:text-brand-400">
+                          Has this host blocked them?
+                        </Link>
+                      )}
                     </div>
                   </Card>
                 </div>

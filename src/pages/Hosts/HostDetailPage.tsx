@@ -9,6 +9,7 @@ import KycReviewPanel from "@/components/hosts/KycReviewPanel";
 import QueryStatus from "@/components/reference/QueryStatus";
 import Button from "@/components/ui/button/Button";
 import { useCan } from "@/hooks/useCan";
+import { blocksLink } from "@/lib/hostBlocks";
 import { ApiError } from "@/lib/http";
 import { formatIST } from "@/lib/format";
 
@@ -84,6 +85,11 @@ export default function HostDetailPage() {
           {host && can("calls.view") && (
             <Link to={`/calls?hostId=${host.userId}`} className="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400">
               View calls
+            </Link>
+          )}
+          {host && can("blocks.view") && (
+            <Link to={blocksLink({ hostId: host.userId })} className="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400">
+              Blocked users
             </Link>
           )}
           {host && can("hosts.edit") && (

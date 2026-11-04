@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { GroupBy, RevenueRange } from "@/api/revenue/types";
 import { useRevenueExport } from "@/api/revenue/hooks";
 import Button from "@/components/ui/button/Button";
@@ -121,6 +121,8 @@ export function ExportButton({
   disabled?: boolean;
 }) {
   const download = useRevenueExport();
+  // Set at once, so a very fast double click cannot start a second download.
+  const inFlight = useRef(false);
   return (
     <Button
       type="button"
@@ -128,7 +130,11 @@ export function ExportButton({
       variant="outline"
       className="!px-3 !py-2.5"
       disabled={disabled || download.isPending}
-      onClick={() => download.mutate({ report, range, groupBy })}
+      onClick={() => {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        download.mutate({ report, range, groupBy }, { onSettled: () => { inFlight.current = false; } });
+      }}
     >
       {download.isPending ? "Downloading…" : "Download CSV"}
     </Button>

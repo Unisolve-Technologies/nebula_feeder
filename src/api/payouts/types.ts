@@ -204,3 +204,24 @@ export interface PerformanceFilters {
   to?: string;
   isPaid?: boolean;
 }
+
+// HAND-WRITTEN from the bulk payout brief, because POST /payouts/bulk-pay was not in the OpenAPI spec
+// this was built against. Once it is, run `npm run api:types` and replace these with generated types.
+export interface BulkPayItem {
+  hostId: string;
+  status: "paid" | "failed";
+  /** The payout when paid, otherwise null. */
+  payout: PayResult | null;
+  /** Set when failed, otherwise null. */
+  error: { code: string; message: string } | null;
+}
+
+/** A 200 answer, even when some hosts failed. `totalAmount` is the rupees actually paid. */
+export interface BulkPayResult {
+  requested: number;
+  paid: number;
+  failed: number;
+  totalAmount: number;
+  /** One per host, in no particular order. */
+  items: BulkPayItem[];
+}

@@ -40,6 +40,8 @@ import PricingPage from "./pages/Pricing/PricingPage";
 import AdminProfilePage from "./pages/Profile/AdminProfilePage";
 import QueuesPage from "./pages/Queues/QueuesPage";
 import ReferenceData from "./pages/Reference/ReferenceData";
+import HostBlockDetailPage from "./pages/HostBlocks/HostBlockDetailPage";
+import HostBlocksPage from "./pages/HostBlocks/HostBlocksPage";
 import ComplaintDetailPage from "./pages/Complaints/ComplaintDetailPage";
 import ComplaintsPage from "./pages/Complaints/ComplaintsPage";
 import AdminDashboard from "./pages/Dashboard/AdminDashboard";
@@ -88,6 +90,8 @@ export default function App() {
             <Route path="/otp-logs" element={<RequirePermission permission="otp.view"><OtpHistoryPage /></RequirePermission>} />
             <Route path="/complaints" element={<RequirePermission permission="complaints.view"><ComplaintsPage /></RequirePermission>} />
             <Route path="/complaints/:id" element={<RequirePermission permission="complaints.view"><ComplaintDetailPage /></RequirePermission>} />
+            <Route path="/host-blocks" element={<RequirePermission permission="blocks.view"><HostBlocksPage /></RequirePermission>} />
+            <Route path="/host-blocks/:id" element={<RequirePermission permission="blocks.view"><HostBlockDetailPage /></RequirePermission>} />
             <Route path="/maintenance" element={<RequirePermission permission="maintenance.view"><MaintenancePage /></RequirePermission>} />
             <Route path="/revenue" element={<RequirePermission permission="revenue.view"><RevenueOverviewPage /></RequirePermission>} />
             <Route path="/revenue/trends" element={<RequirePermission permission="revenue.view"><RevenueTrendsPage /></RequirePermission>} />

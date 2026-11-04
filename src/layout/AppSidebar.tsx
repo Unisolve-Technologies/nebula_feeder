@@ -14,6 +14,7 @@ import {
   LuMessageSquareWarning,
   LuPhoneCall,
   LuRotateCcw,
+  LuShieldBan,
   LuShieldCheck,
   LuTags,
   LuTrendingUp,
@@ -83,6 +84,12 @@ const navItems: NavItem[] = [
     path: "/complaints",
     permission: "complaints.view",
     badge: "complaints",
+  },
+  {
+    icon: <LuShieldBan size={24} />,
+    name: "Host blocks",
+    path: "/host-blocks",
+    permission: "blocks.view",
   },
   {
     icon: <LuMessageSquareText size={24} />,

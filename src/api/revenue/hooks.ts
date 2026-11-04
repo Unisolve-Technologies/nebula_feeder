@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/http";
 import { filenameFromDisposition, validateRange, type ReportKind } from "@/lib/revenue";
+import { saveBlob } from "@/lib/download";
 import { toast } from "@/lib/toast";
 import { revenueApi } from "./api";
 import type { GroupBy, RevenueRange } from "./types";
@@ -43,18 +44,6 @@ export const useRevenueBonuses = (r: RevenueRange) =>
     enabled: rangeOk(r),
     ...manual,
   });
-
-function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Give the browser a tick to start the download before releasing the file.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** Downloads a report. The button is disabled while `isPending` (the export is rate-limited). */
 export function useRevenueExport() {

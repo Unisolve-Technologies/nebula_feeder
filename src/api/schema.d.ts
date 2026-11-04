@@ -2096,6 +2096,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Host -- the people I have blocked, newest first
+         * @description Shows the name and picture the person uses in the app, never a phone number. Cursor pagination.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of blocks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlocksPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        /**
+         * Host -- block the caller of a call I received
+         * @description The host picks one of THEIR OWN received calls (any status). From then on that person no longer sees the host in `GET /user/calls/hosts` and cannot call them: the call check says `HOST_NOT_AVAILABLE`, exactly as for any host who is not available, so they are never told they were blocked. A call already ringing or live carries on. Blocking the same person again returns the block already there. Limited to 30 per hour per user. 404 for a call that is not theirs as a host.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BlockUserRequest"];
+                };
+            };
+            responses: {
+                /** @description The block */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlockResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Call not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Host -- unblock someone
+         * @description The person can see and call the host again (the host can block them again later). Doing it twice is fine. The block row is kept with the time it was lifted. 404 for a block that is not theirs.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unblocked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UnblockResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Block not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/user/host": {
         parameters: {
             query?: never;
@@ -5892,6 +6028,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/host-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Users that hosts have blocked, newest first
+         * @description Requires `blocks.view`. Each row shows the host, the blocked user (name, customer code and phone, so support can answer "why can't I see this host") and the call the block was made from. `state` is `active` (the default), `removed` or `all`; a removed block shows who lifted it (`host` or `admin`), when and, for an admin, the note. Filter by `hostId`, `userId`, a search `q` (nick name, name, customer code or part of either phone) and Indian-day `from` / `to`. Cursor pagination.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    state?: "active" | "removed" | "all";
+                    hostId?: string;
+                    userId?: string;
+                    q?: string;
+                    /** @example 2026-11-01 */
+                    from?: string;
+                    /** @example 2026-11-30 */
+                    to?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of blocks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBlocksPageResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/host-blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One block, lifted or not
+         * @description Requires `blocks.view`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The block */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBlockResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/host-blocks/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lift a host's block
+         * @description Requires `blocks.manage`. A note (3 to 500 characters) is required and is kept with the block and in the audit log. The user can see and call that host again; neither of them is told. The host can block the same person again. The block row stays, marked removed by `admin`. 409 `ALREADY_REMOVED` if it was lifted first (by the host or another admin).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RemoveBlockRequest"];
+                };
+            };
+            responses: {
+                /** @description The block, now removed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBlockResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description ALREADY_REMOVED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationFailed"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/dashboard": {
         parameters: {
             query?: never;
@@ -7946,6 +8255,131 @@ export interface components {
                     outcome: string | null;
                     createdAt: string;
                 }[];
+            };
+            error: null;
+        };
+        BlockResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                callId: string;
+                /** @description The name the blocked person uses in the app; never a phone number */
+                userName: string | null;
+                avatarUrl: string | null;
+                createdAt: string;
+            };
+            error: null;
+        };
+        BlocksPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    callId: string;
+                    /** @description The name the blocked person uses in the app; never a phone number */
+                    userName: string | null;
+                    avatarUrl: string | null;
+                    createdAt: string;
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        UnblockResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {boolean} */
+                removed: true;
+            };
+            error: null;
+        };
+        AdminBlocksPageResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {unknown} */
+                    state: "active" | "removed";
+                    createdAt: string;
+                    /** Format: uuid */
+                    callId: string;
+                    host: {
+                        /** Format: uuid */
+                        id: string;
+                        nickName: string | null;
+                        name: string;
+                        customerCode: string;
+                        phone: string;
+                    };
+                    user: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string | null;
+                        customerCode: string;
+                        phone: string;
+                    };
+                    /** @description Set once the block is lifted: who, when and (for an admin) why */
+                    removal: null | {
+                        at: string | null;
+                        /** @enum {unknown} */
+                        by: "host" | "admin" | null;
+                        /** Format: uuid */
+                        adminId: string | null;
+                        note: string | null;
+                    };
+                }[];
+                /** @description Pass as `cursor` for the next page; null = no more */
+                nextCursor: string | null;
+            };
+            error: null;
+        };
+        AdminBlockResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {unknown} */
+                state: "active" | "removed";
+                createdAt: string;
+                /** Format: uuid */
+                callId: string;
+                host: {
+                    /** Format: uuid */
+                    id: string;
+                    nickName: string | null;
+                    name: string;
+                    customerCode: string;
+                    phone: string;
+                };
+                user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string | null;
+                    customerCode: string;
+                    phone: string;
+                };
+                /** @description Set once the block is lifted: who, when and (for an admin) why */
+                removal: null | {
+                    at: string | null;
+                    /** @enum {unknown} */
+                    by: "host" | "admin" | null;
+                    /** Format: uuid */
+                    adminId: string | null;
+                    note: string | null;
+                };
             };
             error: null;
         };
@@ -10147,7 +10581,7 @@ export interface components {
             email: string;
             name: string;
             password: string;
-            modules: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "complaints" | "reference" | "queues")[];
+            modules: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "complaints" | "blocks" | "reference" | "queues")[];
         };
         ResetDataRequest: {
             /** @constant */
@@ -10163,19 +10597,26 @@ export interface components {
         ComplaintDecisionRequest: {
             note: string;
         };
+        BlockUserRequest: {
+            /** Format: uuid */
+            callId: string;
+        };
+        RemoveBlockRequest: {
+            note: string;
+        };
         UpdateAdminRequest: {
             name?: string;
-            modules?: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "complaints" | "reference" | "queues")[];
+            modules?: ("hosts" | "pricing" | "plans" | "calls" | "payouts" | "revenue" | "users" | "otp" | "otp_codes" | "maintenance" | "complaints" | "blocks" | "reference" | "queues")[];
         };
         CreateRoleRequest: {
             name: string;
             description?: string;
-            permissions: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "complaints.view" | "complaints.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
+            permissions: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "complaints.view" | "complaints.manage" | "blocks.view" | "blocks.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
         };
         UpdateRoleRequest: {
             name?: string;
             description?: string | null;
-            permissions?: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "complaints.view" | "complaints.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
+            permissions?: ("hosts.view" | "hosts.review" | "hosts.manage" | "hosts.edit" | "hosts.kyc" | "pricing.view" | "pricing.manage" | "plans.view" | "plans.manage" | "calls.view" | "calls.manage" | "payouts.view" | "payouts.manage" | "users.view" | "otp.view" | "otp.reveal" | "maintenance.view" | "maintenance.manage" | "complaints.view" | "complaints.manage" | "blocks.view" | "blocks.manage" | "revenue.view" | "queues.view" | "reference.view" | "reference.manage")[];
         };
         StaffStatusRequest: {
             /** @enum {string} */

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useUsers } from "@/api/users/hooks";
 import type { UserFilters } from "@/api/users/types";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
@@ -11,10 +11,12 @@ import { LoadMore } from "@/components/payouts/PayoutBits";
 import QueryStatus from "@/components/reference/QueryStatus";
 import { cardShell, td, th } from "@/components/revenue/RevenueBits";
 import Badge from "@/components/ui/badge/Badge";
+import { useCan } from "@/hooks/useCan";
 import { useInfiniteSentinel } from "@/hooks/useInfiniteSentinel";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { filterErrorMessage, oneOf, parseBool, userQuery, userStatusBadge, validateDays } from "@/lib/directory";
 import { formatRupees } from "@/lib/format";
+import { blocksLink } from "@/lib/hostBlocks";
 import { formatIstDateTime } from "@/lib/ist";
 import { cn } from "@/utils";
 
@@ -22,6 +24,7 @@ const STATUSES = ["active", "blocked", "suspended"] as const;
 
 export default function UsersPage() {
   const navigate = useNavigate();
+  const canSeeBlocks = useCan()("blocks.view");
   const { params, set, setMany } = useUrlFilters();
 
   const q = params.get("q") ?? undefined;
@@ -106,6 +109,7 @@ export default function UsersPage() {
                     <th scope="col" className={th}>Last login (IST)</th>
                     <th scope="col" className={th}>Joined (IST)</th>
                     <th scope="col" className={th}>Wallet</th>
+                    {canSeeBlocks && <th scope="col" className={th}><span className="sr-only">Host blocks</span></th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-white/5">
@@ -134,6 +138,13 @@ export default function UsersPage() {
                         <td className={cn(td, "whitespace-nowrap")}>{u.lastLoginAt ? formatIstDateTime(u.lastLoginAt) : "Never"}</td>
                         <td className={cn(td, "whitespace-nowrap")}>{formatIstDateTime(u.joinedAt)}</td>
                         <td className={cn(td, "tabular-nums")}>{formatRupees(u.walletBalance)}</td>
+                        {canSeeBlocks && (
+                          <td className={cn(td, "whitespace-nowrap")}>
+                            <Link to={blocksLink({ userId: u.id })} onClick={(e) => e.stopPropagation()} className="text-xs text-brand-500 hover:text-brand-600 dark:text-brand-400">
+                              Blocked by hosts
+                            </Link>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}

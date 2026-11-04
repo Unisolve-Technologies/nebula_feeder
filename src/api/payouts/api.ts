@@ -1,8 +1,10 @@
-import { adminApi } from "@/lib/adminApi";
+import { adminApi, adminDownload } from "@/lib/adminApi";
+import type { BulkBody } from "@/lib/bulkPay";
 import type {
   AdjustmentBody,
   AdjustmentPage,
   AdjustmentResult,
+  BulkPayResult,
   HistoryFilters,
   HistoryPage,
   OverviewPage,
@@ -46,6 +48,20 @@ export const payoutsApi = {
       body,
       headers: { "Idempotency-Key": idempotencyKey },
     }),
+
+  /**
+   * Pays many hosts in one run. It answers 200 even when some hosts failed. The same Idempotency-Key
+   * returns the payouts already made instead of paying twice, so a retry after a network error is safe.
+   */
+  bulkPay: (body: BulkBody, idempotencyKey: string) =>
+    adminApi<BulkPayResult>(`${base}/payouts/bulk-pay`, {
+      method: "POST",
+      body,
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+
+  /** The Excel file of who is owed what, up to `to` (or yesterday). The answer is the file, not JSON. */
+  exportOwed: (to: string | undefined) => adminDownload(`${base}/payouts/export${qs({ to })}`),
 
   adjust: (hostId: string, body: AdjustmentBody, idempotencyKey: string) =>
     adminApi<AdjustmentResult>(`${base}/payouts/hosts/${hostId}/adjustments`, {

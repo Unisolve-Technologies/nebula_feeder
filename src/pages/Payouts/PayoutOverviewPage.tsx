@@ -1,13 +1,31 @@
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useOverview } from "@/api/payouts/hooks";
+import { useExportOwed, useOverview } from "@/api/payouts/hooks";
 import DatePicker from "@/components/filters/DatePicker";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
+import BulkPayDialog from "@/components/payouts/BulkPayDialog";
 import { HostLink, InfoTip, LoadMore, Money, StatCard } from "@/components/payouts/PayoutBits";
 import QueryStatus from "@/components/reference/QueryStatus";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useCan } from "@/hooks/useCan";
 import { useInfiniteSentinel } from "@/hooks/useInfiniteSentinel";
+import {
+  CAP_TEXT,
+  EXPORT_AUDIT_NOTE,
+  EXPORT_SCOPE_NOTE,
+  EXPORT_TIP,
+  MAX_BULK,
+  clearLoaded,
+  hostsText,
+  selectAllLoaded,
+  selectedRows,
+  toggleHost,
+  totalPayable,
+  unselectableReason,
+} from "@/lib/bulkPay";
 import { formatDate, formatRupees } from "@/lib/format";
 import { NO_PAYOUT_ACCESS, sumRupees, validatePayoutTo, yesterdayIst } from "@/lib/payouts";
 import { cn } from "@/utils";
@@ -32,6 +50,37 @@ export default function PayoutOverviewPage() {
   const setTo = (value: string) =>
     setParams(value ? { to: value } : {}, { replace: true });
 
+  // ----- bulk pay and export -----
+  const can = useCan();
+  const canManage = can("payouts.manage");
+  const canView = can("payouts.view");
+  const exportOwed = useExportOwed();
+  // Set at once, so a very fast double click cannot start a second download before the button is disabled.
+  const exporting = useRef(false);
+  function download() {
+    if (exporting.current) return;
+    exporting.current = true;
+    exportOwed.mutate(to, {
+      onSettled: () => {
+        exporting.current = false;
+      },
+    });
+  }
+
+  // The selection belongs to one "up to" date: it is thrown away when the date changes, but it is kept
+  // while more pages load. Hosts that left the list or can no longer be paid drop out of it.
+  const [selection, setSelection] = useState<{ forTo: string; ids: string[] }>({ forTo: "", ids: [] });
+  const selectedIds = selection.forTo === effectiveTo ? selection.ids : [];
+  const chosen = selectedRows(selectedIds, rows);
+  const chosenTotal = totalPayable(chosen);
+  const setIds = (ids: string[]) => setSelection({ forTo: effectiveTo, ids });
+  const [paying, setPaying] = useState<typeof chosen | null>(null);
+
+  const payable = rows.filter((r) => r.canPay);
+  const allChecked = payable.length > 0 && payable.every((r) => selectedIds.includes(r.hostId));
+  const someChecked = payable.some((r) => selectedIds.includes(r.hostId));
+  const capReached = chosen.length >= MAX_BULK;
+
   return (
     <>
       <PageMeta title="Weekly payout | Nebula Admin" description="Hosts who are owed money." />
@@ -53,7 +102,30 @@ export default function PayoutOverviewPage() {
                 Use yesterday
               </Button>
             )}
+            <span title={EXPORT_TIP} className="inline-flex">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="!px-3 !py-2.5"
+                disabled={!canView || exportOwed.isPending || Boolean(toError)}
+                onClick={download}
+              >
+                {exportOwed.isPending ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    Downloading…
+                  </span>
+                ) : (
+                  "Download Excel"
+                )}
+              </Button>
+            </span>
           </div>
+        </div>
+        <div className="px-5 pb-3 text-xs text-gray-500 dark:text-gray-400">
+          <p>{EXPORT_SCOPE_NOTE}</p>
+          <p>{EXPORT_AUDIT_NOTE}</p>
         </div>
         {toError && (
           <p role="alert" className="px-5 pb-3 text-sm text-error-600 dark:text-error-500">
@@ -86,6 +158,17 @@ export default function PayoutOverviewPage() {
               <caption className="sr-only">Hosts who are owed money</caption>
               <thead className="border-b border-gray-100 dark:border-white/5">
                 <tr>
+                  <th scope="col" className={cn(th, "w-10")}>
+                    {canManage && (
+                      <Checkbox
+                        aria-label="Select all hosts on this page that can be paid"
+                        checked={allChecked}
+                        indeterminate={someChecked && !allChecked}
+                        disabled={payable.length === 0}
+                        onCheckedChange={(c) => setIds(c === true ? selectAllLoaded(selectedIds, rows) : clearLoaded(selectedIds, rows))}
+                      />
+                    )}
+                  </th>
                   <th scope="col" className={th}>Host</th>
                   <th scope="col" className={th}>Unpaid days</th>
                   <th scope="col" className={th}>Earned</th>
@@ -101,7 +184,19 @@ export default function PayoutOverviewPage() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-white/5">
                 {rows.map((r) => (
-                  <tr key={r.hostId}>
+                  <tr key={r.hostId} className={cn(selectedIds.includes(r.hostId) && r.canPay && "bg-brand-50/40 dark:bg-brand-500/5")}>
+                    <td className={td}>
+                      {canManage && (
+                        <span title={unselectableReason(r) ?? (capReached && !selectedIds.includes(r.hostId) ? CAP_TEXT : undefined)} className="inline-flex">
+                          <Checkbox
+                            aria-label={`Select ${r.hostName ?? "this host"}`}
+                            checked={r.canPay && selectedIds.includes(r.hostId)}
+                            disabled={!r.canPay || (capReached && !selectedIds.includes(r.hostId))}
+                            onCheckedChange={(c) => setIds(toggleHost(selectedIds, r.hostId, c === true))}
+                          />
+                        </span>
+                      )}
+                    </td>
                     <td className={td}><HostLink hostId={r.hostId} name={r.hostName} phone={r.hostPhone} /></td>
                     <td className={td}>
                       {r.unpaidDays}
@@ -137,7 +232,37 @@ export default function PayoutOverviewPage() {
             <LoadMore hasNextPage={overview.hasNextPage} isFetchingNextPage={overview.isFetchingNextPage} onClick={() => overview.fetchNextPage()} />
           </div>
         </QueryStatus>
+
+        {canManage && chosen.length > 0 && (
+          <div role="region" aria-label="Selected hosts" className="sticky bottom-4 z-20 mx-5 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-theme-lg dark:border-gray-700 dark:bg-gray-900">
+            <p className="text-sm text-gray-800 dark:text-white/90">
+              <strong>{hostsText(chosen.length)} selected</strong>, <Money value={chosenTotal} strong /> total
+              {capReached && <span className="ms-2 text-xs text-warning-700 dark:text-orange-300">{CAP_TEXT}</span>}
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setIds([])}>
+                Clear
+              </Button>
+              <Button type="button" size="sm" onClick={() => setPaying(chosen)}>
+                Pay selected
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {paying && (
+        <BulkPayDialog
+          rows={paying}
+          to={effectiveTo}
+          onClose={() => setPaying(null)}
+          onDone={(failed) => {
+            setPaying(null);
+            // Paid hosts leave the overview. The ones that failed stay selected so they can be looked at again.
+            setIds(failed);
+          }}
+        />
+      )}
     </>
   );
 }
