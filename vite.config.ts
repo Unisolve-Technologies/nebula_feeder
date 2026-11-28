@@ -31,7 +31,7 @@ export default defineConfig({
     strictPort: true,
     // Nebula API in dev. Override with VITE_PROXY_TARGET.
     proxy: {
-      "/api": process.env.VITE_PROXY_TARGET ?? "http://localhost:3000",
+      "/api": process.env.VITE_PROXY_TARGET ?? "https://changes-minneapolis-what-slight.trycloudflare.com",
     },
   },
   build: {
